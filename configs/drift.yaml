@@ -1,0 +1,52 @@
+signal:
+  dm_pc_cm3: 120.0
+  intrinsic_fwhm_ms: 4.0
+  reference_toa_ms: 50.0
+  reference_frequency_mhz: 1500.0
+  frequency_min_mhz: 1000.0
+  frequency_max_mhz: 1500.0
+  channel_count: 128
+  time_start_ms: -30.0
+  time_stop_ms: 650.0
+  time_resolution_ms: 0.2
+  amplitude: 1.0
+  random_seed: 20261009
+  spectral_model: gaussian
+  spectral_index: 0.0
+  spectral_ref_freq_mhz: 1250.0
+  event_id: stage3_event
+  scattering_ms: 0.0
+  scattering_ref_freq_mhz: 1250.0
+  scattering_index: 4.0
+  drift_rate: 0.0
+  components:
+  - component_id: c01
+    time_offset_ms: 0.0
+    width_ms: 2.5
+    relative_amplitude: 1.0
+    spectral_model: gaussian
+    center_freq_mhz: 1400.0
+    spectral_fwhm_mhz: 90.0
+    drift_rate: -20.0
+    spectral_index: 0.0
+  - component_id: c02
+    time_offset_ms: 22.0
+    width_ms: 2.5
+    relative_amplitude: 0.8
+    spectral_model: gaussian
+    center_freq_mhz: 1250.0
+    spectral_fwhm_mhz: 100.0
+    spectral_index: 0.0
+    spectral_ref_freq_mhz: 1250.0
+    drift_rate: -16.0
+  - component_id: c03
+    time_offset_ms: 44.0
+    width_ms: 2.5
+    relative_amplitude: 0.6
+    spectral_model: gaussian
+    center_freq_mhz: 1100.0
+    spectral_fwhm_mhz: 110.0
+    drift_rate: -12.0
+    spectral_index: 0.0
+  center_freq_mhz: 1250.0
+  spectral_fwhm_mhz: 350.0

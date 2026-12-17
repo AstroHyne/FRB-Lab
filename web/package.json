@@ -1,0 +1,7 @@
+{
+  "name": "frb-lab-guide",
+  "private": true,
+  "devDependencies": {
+    "katex": "0.16.22"
+  }
+}

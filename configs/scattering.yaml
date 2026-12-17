@@ -1,0 +1,21 @@
+signal:
+  dm_pc_cm3: 120.0
+  intrinsic_fwhm_ms: 4.0
+  reference_toa_ms: 50.0
+  reference_frequency_mhz: 1500.0
+  frequency_min_mhz: 1000.0
+  frequency_max_mhz: 1500.0
+  channel_count: 128
+  time_start_ms: -30.0
+  time_stop_ms: 650.0
+  time_resolution_ms: 0.2
+  amplitude: 1.0
+  random_seed: 20261009
+  spectral_model: power_law
+  spectral_index: 0.0
+  spectral_ref_freq_mhz: 1250.0
+  event_id: stage3_event
+  scattering_ms: 8.0
+  scattering_ref_freq_mhz: 1250.0
+  scattering_index: 4.0
+  drift_rate: 0.0

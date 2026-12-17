@@ -1,0 +1,686 @@
+<h1>Theory and Parameters</h1>
+
+<p class="lead">FRB Lab is an interactive simulator for exploring the observed shapes of fast radio bursts (FRBs). A <strong>dynamic spectrum</strong> shows how the signal changes with time at each frequency. In the Simulator, you can hold the burst itself fixed and vary dispersion, scattering, and receiver sampling one at a time. For example, measure how much later the signal arrives at low frequencies, then apply dedispersion and check whether the pulse still slopes across the band. The Morphology Gallery offers representative pulse shapes to load into the Simulator. The Observations view lets you compare telescope data side by side with a fitted model or the residuals.</p>
+
+<strong class="toc-title">Contents</strong>
+
+<div class="contents" aria-label="Contents">
+<a href="#intensity">1 Assumptions and receiver counts</a>
+<a href="#emission">2 A time–frequency model of intrinsic emission</a>
+<a href="#plasma">3 Dispersion delay in a cold plasma</a>
+<a href="#scatter">4 Multipath propagation and scattering broadening</a>
+<a href="#sampling-model">5 Scintillation, sampling, and receiver noise</a>
+<a href="#summary">Model summary</a>
+</div>
+
+<section id="intensity">
+<h2>1 Assumptions and receiver counts</h2>
+
+<h3>1.1 What the simulator records</h3>
+
+<p>The simulator models only the detected Stokes \(I\) signal. It tracks neither the electric field phase nor the other polarization parameters. The receiver reports this signal in counts. Before quantization, we assume a linear receiver response with the same gain in all frequency channels, stable throughout the burst.</p>
+
+<p>The horizontal axis shows observer-frame time \(t\) in ms, and the vertical axis shows frequency \(\nu\) in MHz. Each row of the dynamic spectrum gives the time series in one frequency channel. Each column gives the readings across all channels at one instant. The receiver stores one unsigned integer per time–frequency bin. For a bit depth of \(b\), the raw counts lie in the range</p>
+
+\[
+C_{jn}\in\{0,1,\ldots,M\},\qquad M=2^b-1 .
+\tag{1}
+\]
+
+<p>The index \(j\) labels the frequency channel, and \(n\) labels the time bin.</p>
+
+<h3>1.2 From intrinsic emission to raw counts</h3>
+
+<ul>
+<li><strong>Intrinsic morphology.</strong> Imagine removing propagation effects and noise. The signal above the background, \(C_0(t,\nu)\), is the sum of individual components on the same receiver count scale. The model neglects coherent cross terms between components.</li>
+<li><strong>Propagation.</strong> A single dispersion measure (DM) sets the time shift for each channel. Convolving each shifted profile with its scattering response gives \(C_{\rm sc}(t,\nu)\). The dimensionless scintillation gain \(m_j\) multiplies only the pulse signal.</li>
+<li><strong>Receiver sampling.</strong> Each bin in the dynamic spectrum spans an interval in time and a range of frequencies. The simulator evaluates the signal at the midpoint \(t_n\) of the time interval and the center frequency \(\nu_j\) of the channel. It omits averaging within the bin.</li>
+<li><strong>Recording and processing.</strong> The simulator expresses the signal, background, and noise directly in receiver counts. It quantizes the total reading in each bin at the selected bit depth to produce the raw record.</li>
+</ul>
+
+<p>For channel \(j\) and time bin \(n\), first calculate the total receiver reading, then convert it to a \(b\)-bit integer.</p>
+
+\[
+\begin{aligned}
+X_{jn} &= B+m_j C_{\rm sc}(t_n,\nu_j)+\epsilon_{jn},\\
+C_{jn} &= \mathcal Q_b(X_{jn}).
+\end{aligned}
+\tag{2}
+\]
+
+
+<ul>
+<li><strong>\(X_{jn}\) is the total reading before quantization</strong>, in counts. \(B\) is the background level in the absence of a pulse. \(m_j C_{\rm sc}(t_n,\nu_j)\) is the pulse contribution to this bin after dispersion, scattering, and scintillation. The random noise \(\epsilon_{jn}\) can be positive or negative and is independent from bin to bin.</li>
+<li><strong>\(\mathcal Q_b\) converts a reading to a \(b\)-bit integer.</strong> It clips values below zero to zero and values above \(2^b-1\) to \(2^b-1\). It then rounds to the nearest integer, rounding exact ties up.</li>
+<li><strong>\(C_{jn}\) is the raw count stored after quantization.</strong> Interpolation during dedispersion and averaging across channels use these integers and can yield fractional counts.</li>
+</ul>
+
+<p>Consider the same bin with 8-bit sampling, a baseline of 32 counts, a pulse contribution of 128 counts, and a noise contribution of \(+0.7\) counts. The first step gives \(X_{jn}=32+128+0.7=160.7\) counts. This lies within the range of 0 to 255 counts, so rounding gives a stored value of \(C_{jn}=161\) counts. A reading of 260 counts would exceed the range and would be stored as 255 counts.</p>
+</section>
+
+<section id="emission">
+<h2>2 A time–frequency model of intrinsic emission</h2>
+
+<h3>2.1 Time profile in a single channel</h3>
+
+<p>At frequency \(\nu\), component \(i\) has its intrinsic peak at time \(T_i(\nu)\). Define the time relative to the peak as \(u=t-T_i(\nu)\). We assume a frequency-independent temporal standard deviation \(\sigma_i>0\) and use a dimensionless Gaussian with a peak value of one,</p>
+
+\[
+G_i(u)=\exp\left(-\frac{u^2}{2\sigma_i^2}\right),\qquad G_i(0)=1 .
+\tag{3}
+\]
+
+<p>Let \(H_i(\nu)\) denote the peak height of this component alone, in counts. Its time profile is \(H_i(\nu)G_i(u)\). With this convention, changing the width leaves the peak height fixed. A Gaussian probability density with unit area would include an additional factor of \(1/(\sqrt{2\pi}\,\sigma_i)\). The coefficient would then represent an area and would have different units. A standard normal distribution also requires a dimensionless variable with zero mean and unit variance. Here the time offset \(u\) retains its units of ms, so we use a Gaussian normalized to unit peak.</p>
+
+<p>The full width at half maximum (FWHM), \(W_i\), is the time between the two points at half the peak height. By symmetry these occur at \(u=\pm W_i/2\). Substitution and taking logarithms give</p>
+
+\[
+\exp\left(-\frac{W_i^2}{8\sigma_i^2}\right)=\frac12
+ \quad\Rightarrow\quad W_i=\sqrt{8\ln2}\,\sigma_i .
+\tag{4}
+\]
+
+<p>The time integral is the area under the pulse profile above the baseline over a specified time interval. For the total area of an ideal pulse, integrate over the entire time axis.</p>
+
+\[
+\mathcal A_i(\nu)=\int_{-\infty}^{\infty}H_i(\nu)G_i(t-T_i(\nu))\,dt
+ =H_i(\nu)\sqrt{2\pi}\,\sigma_i .
+\tag{5}
+\]
+
+<p>For a peak height of 128 counts and an FWHM of 2 ms, the area is \(128\times2\sqrt{\pi/(4\ln 2)}\approx272.5\) counts·ms. At fixed peak height, doubling the width doubles the area. For a finite record, sum the baseline-subtracted counts within the available time window and multiply by the sampling interval.</p>
+
+<h3>2.2 Spectral envelope and spectral index</h3>
+
+<p>Let \(\nu_i\) be the center frequency of the Gaussian spectrum and \(B_i>0\) its FWHM, both in MHz. The subscripted \(B_i\) denotes the spectral width, while \(B\) without a subscript denotes the baseline. We normalize the Gaussian spectrum to unit peak, just as for the time profile.</p>
+
+\[
+Q_i(\nu)=\exp\left[-4\ln2\left(\frac{\nu-\nu_i}{B_i}\right)^2\right],
+ \qquad Q_i(\nu_i)=1,\quad Q_i(\nu_i\pm B_i/2)=\frac12 .
+\tag{6}
+\]
+
+<p>Here \(Q_i\) describes a dimensionless spectral shape. The power law is defined at positive frequencies, with spectral reference frequency \(\nu_{s,i}>0\) and dimensionless spectral index \(\alpha_i\).</p>
+
+\[
+P_i(\nu)=\left(\frac{\nu}{\nu_{s,i}}\right)^{\alpha_i},
+ \qquad P_i(\nu_{s,i})=1 .
+\tag{7}
+\]
+
+<p>The spectral factor \(S_i\) can be a Gaussian \(Q_i\), a power law \(P_i\), or their product. A pure power law is flat when \(\alpha_i=0\). For the rest of this section, consider the Gaussian × power law option.</p>
+
+\[
+S_i(\nu)=Q_i(\nu)P_i(\nu) .
+\tag{8}
+\]
+
+<p>Taking the natural logarithm turns the product into a sum.</p>
+
+\[
+\ln S_i=-4\ln2\,\frac{(\nu-\nu_i)^2}{B_i^2}
+ +\alpha_i\ln\left(\frac{\nu}{\nu_{s,i}}\right).
+\tag{9}
+\]
+
+<p>Differentiating the squared term gives \(2(\nu-\nu_i)\), and differentiating the logarithm in the second term gives \(1/\nu\). Thus</p>
+
+\[
+\frac{d\ln S_i}{d\nu}=-\frac{8\ln2}{B_i^2}(\nu-\nu_i)+\frac{\alpha_i}{\nu}.
+\tag{10}
+\]
+
+<p>At the Gaussian center \(\nu_i\), the derivative is \(\alpha_i/\nu_i\). A nonzero spectral index generally shifts the peak of the product away from the Gaussian center. To locate the maximum within the observing band, evaluate the full product over that band.</p>
+
+<h3>2.3 Linear drift within a component</h3>
+
+<p>We use \(\nu_r=1500\) MHz as the timing reference frequency. The quantity \(b_i=T_i(\nu_r)\) is the intrinsic peak time of component \(i\) at this frequency. Even if the signal is weak there or the reference frequency lies outside the observing band, the model can extrapolate \(b_i\). The timing reference frequency \(\nu_r\) and the power-law reference frequency \(\nu_{s,i}\) are defined independently.</p>
+
+\[
+T_i(\nu)=b_i+s_i(\nu-\nu_r),\qquad s_i=\frac{dT_i}{d\nu}.
+\tag{11}
+\]
+
+<p>Linear drift means that \(s_i\) is constant, with units of ms/MHz. Take \(b_i=0\) ms and \(s_i=-0.05\) ms/MHz. As the frequency drops from 1500 to 1480 and then to 1460 MHz, the corresponding peak times are 0, 1, and 2 ms. Each 20 MHz drop delays the peak by 1 ms.</p>
+
+<p>With drift enabled, the control specifies \(r_i=d\nu/dt\) in MHz/ms, and the simulator uses \(s_i=1/r_i\). In the example above, \(r_i=-20\) MHz/ms. A control value of 0 switches drift off and sets \(s_i=0\) directly. The intrinsic peaks then occur simultaneously in all channels. Their track is vertical, corresponding to the limit \(|r_i|\to\infty\).</p>
+
+<h3>2.4 Template amplitude and the sum of components</h3>
+
+<p>Suppose a template contains \(N\) components. The amplitude control \(A\) sets a common scale in counts. The template specifies \(a_i>0\) as the dimensionless relative weight of component \(i\). Its peak height is \(H_i(\nu)=A a_i S_i(\nu)\), and the sum of the components gives the intrinsic signal</p>
+
+\[
+C_0(t,\nu)=A\sum_{i=1}^{N} a_i S_i(\nu)G_i\!\left(t-T_i(\nu)\right) .
+\tag{12}
+\]
+
+<p>For example, the double-pulse template has weights of 1 and 0.7. Set \(A=128\) counts. At a frequency where both spectral factors equal one, the individual peak heights are 128 and 89.6 counts. At each instant the contributions add, and the receiver adds the baseline when recording the signal. Doubling \(A\) while halving every \(a_i\) leaves each product \(A a_i\) unchanged, so the intrinsic dynamic spectrum stays the same. The template therefore fixes the relative weights and provides one common amplitude control. The maximum recorded count can also change with the spectral index, the degree of overlap between components, or the scattering timescale.</p>
+
+<h3>2.5 Intrinsic time profile and intrinsic on-pulse spectrum</h3>
+
+<p>Equation (12) gives the intrinsic dynamic spectrum \(C_0(t,\nu)\). At each fixed time \(t\), average across a chosen frequency window to obtain a time profile. At each fixed frequency \(\nu\), average over a chosen on-pulse time window to obtain a spectrum.</p>
+
+<p><strong>Intrinsic time profile.</strong> Suppose there are \(N_\nu\) channels, with channel \(j\) centered at \(\nu_j\). Let \(\mathcal F\) be the set of indices of channels whose centers lie inside the chosen frequency window. It contains \(N_{\rm ch}=|\mathcal F|\) channels. Use the same frequency window at every time. At time \(t\), the equally weighted mean of the intrinsic signals in these channels gives</p>
+
+\[
+\bar C_0(t)=\frac{1}{N_{\rm ch}}\sum_{j\in\mathcal F}C_0(t,\nu_j).
+\tag{13}
+\]
+
+<p><strong>Intrinsic on-pulse spectrum.</strong> Sample the time axis at regular intervals. For sample times \(t_n\) in the on-pulse window, denote the set of indices by \(\mathcal W\) and the number of samples by \(N_{\rm on}=|\mathcal W|\). Use the same time window for every channel. The mean intrinsic signal in channel \(j\) over this window is</p>
+
+\[
+C_{0,\rm spec}(\nu_j)=\frac{1}{N_{\rm on}}\sum_{n\in\mathcal W}C_0(t_n,\nu_j).
+\tag{14}
+\]
+
+<p>Both curves have units of counts. For a single component with no intrinsic drift, the pulse peaks simultaneously in all channels. Its window-averaged spectrum is proportional to \(S_1(\nu)\) in equation (12). With intrinsic drift, the peak time \(T_1(\nu)\) varies with frequency. A common time window may capture only part of the pulse in some channels, so the shape of the resulting spectrum depends on the choice of window.</p>
+
+<p><strong>Choosing the frequency and time windows.</strong> To isolate the main part of a single peak, use the interval between its half-maximum points. Choose the frequency window from the spectral factor \(S_i(\nu)\) and the time window from the intrinsic profile \(\bar C_0(t)\) in equation (13). If components are separated in frequency or time, use the intrinsic dynamic spectrum \(C_0(t,\nu)\) to select individual windows and take their union. You can skip gaps where the signal is negligible. Count overlapping regions only once. To average over the entire band or the full time interval, include the gaps.</p>
+</section>
+
+<aside class="chapter-transition" aria-labelledby="transition-title">
+<strong id="transition-title">From intrinsic morphology to propagation broadening</strong>
+
+<p>Even in the absence of propagation effects, the widths, drift rates, and time separations of the intrinsic components shape the frequency-averaged profile. We now turn to broadening during propagation. Dispersion changes the relative arrival times across channels, and multipath scattering can produce a tail even within a single channel.</p>
+</aside>
+
+<section id="plasma">
+<h2>3 Dispersion delay in a cold plasma</h2>
+
+<h3>3.1 Dispersion delay between two frequencies</h3>
+
+<p>The dispersion measure \(D=\mathrm{DM}\) has units of pc cm⁻³. In a static medium, it is the integral of the free electron density along the line of sight. Express \(n_e\) in cm⁻³ and path length \(\ell\) in pc.</p>
+
+\[
+D=\int n_e\,d\ell .
+\tag{15}
+\]
+
+<p>For sources at cosmological distances, the simulator takes the effective observer-frame DM as input. For \(\nu_{\rm lo}<\nu_{\rm hi}\), the lower-frequency signal lags the higher-frequency signal by the dispersion delay</p>
+
+\[
+\Delta t_{\rm DM}=K D\left(\nu_{\rm lo}^{-2}-\nu_{\rm hi}^{-2}\right).
+\tag{16}
+\]
+
+<p>With frequency in MHz and time in ms, \(K=4.148808\times10^6\) ms MHz² (pc cm⁻³)⁻¹. For \(D>0\), signals emitted simultaneously arrive later at lower frequencies.</p>
+
+<p><strong>Example 1. Dispersion delay between two frequencies</strong></p>
+
+<p>Take \(D=80\) pc cm⁻³, \(\nu_{\rm lo}=1200\) MHz, and \(\nu_{\rm hi}=1300\) MHz. Substituting into equation (16) gives</p>
+
+\[
+\Delta t_{\rm DM}=4.148808\times10^6\times80
+\left(1200^{-2}-1300^{-2}\right)\ {\rm ms}\approx34.10\ {\rm ms}.
+\tag{17}
+\]
+
+<h3>3.2 Conditions for the dispersion law</h3>
+
+<p>The cold-plasma \(\nu^{-2}\) dispersion law assumes the following conditions along the propagation path. The angular frequency \(\omega\) and electric field amplitude \(E_0\) of the wave are both defined in the local rest frame of the medium.</p>
+
+<ul>
+<li><strong>Properties of the medium.</strong> Electron thermal motion, collisions, ion motion, and the background magnetic field have negligible effects on dispersion. The medium is approximately uniform on the scale of a wavelength, and waves at different frequencies follow nearly the same path.</li>
+<li><strong>Weak waves.</strong> The oscillatory speed that the electric field imparts to electrons is much smaller than the speed of light \(c\). With \(e\) denoting the elementary charge and \(m_e\) the electron mass, this requires</li>
+</ul>
+
+\[
+\frac{eE_0}{m_e c\omega}\ll 1 .
+\tag{18}
+\]
+
+<ul>
+<li><strong>Low density.</strong> The angular frequency of the wave is much higher than the local electron plasma angular frequency \(\omega_p\). With electron number density \(n_e\) and vacuum permittivity \(\varepsilon_0\), the condition in SI units is</li>
+</ul>
+
+\[
+\frac{\omega_p^2}{\omega^2}\ll 1,\qquad
+\omega_p=\sqrt{\frac{n_e e^2}{m_e\varepsilon_0}} .
+\tag{19}
+\]
+
+<p>The simulator assumes that all these conditions hold. Near an FRB source, intense radio waves can drive electrons to oscillate at speeds approaching the speed of light, producing a <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2001.10758">nonlinear plasma response</a>. In dense ionized gas, the local plasma angular frequency \(\omega_p\) can approach the wave angular frequency \(\omega\). Even when \(\omega>\omega_p\), terms proportional to \(\nu^{-4}\) and other <a target="_blank" rel="noopener" href="https://arxiv.org/abs/1402.7068">higher-order dispersion terms</a> may contribute appreciably to the propagation delay.</p>
+
+<h3>3.3 Channel delays relative to the reference frequency</h3>
+
+<p>We retain the reference frequency \(\nu_r=1500\) MHz from Section 2.3. For a channel centered at \(\nu_j\), the dispersion delay relative to the reference frequency is</p>
+
+\[
+L_D(\nu_j)=K D\left(\nu_j^{-2}-\nu_r^{-2}\right).
+\tag{20}
+\]
+
+<p>A delay of \(L_D>0\) means a later arrival, and \(L_D<0\) means an earlier arrival. The delay is zero at the reference frequency.</p>
+
+<h3>3.4 The dispersed pulse and its dynamic spectrum</h3>
+
+<p>With dispersion alone, the intrinsic peak time of component \(i\), denoted by \(T_i(\nu)\), and the intrinsic dynamic spectrum \(C_0(t,\nu)\) shift according to</p>
+
+\[
+t_i(\nu)=T_i(\nu)+L_D(\nu).
+\tag{21}
+\]
+
+\[
+C_D(t,\nu)=C_0\!\left(t-L_D(\nu),\nu\right).
+\tag{22}
+\]
+
+<p>At any fixed frequency, the pulse width and peak height stay the same. If the component drifts intrinsically, the difference in peak times between two frequencies also includes the intrinsic time offset.</p>
+
+\[
+t_i(\nu_{\rm lo})-t_i(\nu_{\rm hi})
+=T_i(\nu_{\rm lo})-T_i(\nu_{\rm hi})+\Delta t_{\rm DM}.
+\tag{23}
+\]
+</section>
+
+<section id="scatter">
+<h2>4 Multipath propagation and scattering broadening</h2>
+
+<h3>4.1 One pulse arriving along three paths</h3>
+
+<p>Consider a single Gaussian pulse at a fixed frequency \(\nu\). For now, set aside dispersion and intrinsic drift. Fluctuations in electron density along the line of sight deflect radio waves. Radiation from the same emission event can reach the telescope along <a target="_blank" rel="noopener" href="https://doi.org/10.1093/mnras/stw2449">several paths of different lengths</a>.</p>
+
+<p><strong>Peak time without scattering.</strong> Let \(t_{\rm emit}\) be the time when the pulse peaks at the source and \(L_0\) the straight-line distance from the source to the telescope. In static space, considering only geometric path length, the pulse travels in a straight line at the speed of light \(c\). Its peak arrives at \(t_{\rm emit}+L_0/c\). The simulator uses relative times. With the notation of Section 2.1, we choose this peak as the time origin, so \(T_1(\nu)=0\).</p>
+
+<p><strong>Extra delay along each path.</strong> If path \(k\) has length \(L_k\), the signal traveling along it arrives \(v_k=(L_k-L_0)/c\) later than a signal traveling in a straight line. This delay shifts the entire pulse. The leading edge, peak, and trailing edge all arrive later by \(v_k\).</p>
+
+<p>Consider three paths and assume that interference terms between them become negligible after averaging. The weight \(w_k\) is the fraction of the total pulse area in this channel contributed by path \(k\).</p>
+
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th style="text-align:right">Extra delay \(v_k\)</th>
+<th style="text-align:right">Weight \(w_k\)</th>
+<th style="text-align:right">Peak arrival time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Direct path</td>
+<td style="text-align:right">0 ms</td>
+<td style="text-align:right">0.5</td>
+<td style="text-align:right">0 ms</td>
+</tr>
+<tr>
+<td>Deflected path 1</td>
+<td style="text-align:right">2 ms</td>
+<td style="text-align:right">0.3</td>
+<td style="text-align:right">2 ms</td>
+</tr>
+<tr>
+<td>Deflected path 2</td>
+<td style="text-align:right">5 ms</td>
+<td style="text-align:right">0.2</td>
+<td style="text-align:right">5 ms</td>
+</tr>
+</tbody>
+</table></div>
+
+<p>At each reception time \(t\), sum the contributions from all paths. Times in the following expression are in ms.</p>
+
+\[
+\begin{array}{rl}
+C_{\rm sc}(t,\nu)
+&=\sum_{k=1}^{3} w_k C_0(t-v_k,\nu)\\
+&=0.5\,C_0(t,\nu)+0.3\,C_0(t-2,\nu)+0.2\,C_0(t-5,\nu).
+\end{array}
+\tag{24}
+\]
+
+<p>For example, at \(t=5\) ms the peak from the third path arrives together with the trailing portions of the pulses from the first two paths. The weighted mean delay across the three paths is \(0.5\times0+0.3\times2+0.2\times5=1.6\) ms. The peak time of the combined pulse also depends on how the three profiles overlap.</p>
+
+<h3>4.2 From discrete paths to a convolution integral</h3>
+
+<p>With sufficiently many paths, we can describe the extra delay by a continuous distribution. Paths with delays between \(v\) and \(v+dv\) have a combined weight of \(h_\nu(v)\,dv\). The delay density \(h_\nu(v)\) has units of ms⁻¹. The discrete normalization \(\sum_k w_k=1\) in equation (24) becomes \(\int_0^\infty h_\nu(v)\,dv=1\) in the continuous case.</p>
+
+<p>Now include the dispersion delay from Section 3. Let \(C_D(t,\nu)\) denote the dispersed pulse profile before scattering. If the scattering response in each channel stays constant throughout the burst, the weighted sum in equation (24) generalizes to a convolution integral,</p>
+
+\[
+C_{\rm sc}(t,\nu)=\int_0^\infty h_\nu(v)\,C_D(t-v,\nu)\,dv .
+\tag{25}
+\]
+
+<p>For example, a signal received at 5 ms along a path with 2 ms of extra delay would have arrived at 3 ms along the unscattered path. This explains the argument \(t-v\) in the integral. To neglect dispersion, set \(C_D=C_0\).</p>
+
+<p>The simulator uses a <a target="_blank" rel="noopener" href="https://doi.org/10.3847/1538-4357/ac6873">one-sided exponential response</a> to model the scattering tail. We keep the reference frequency \(\nu_r=1500\) MHz from Section 3.3. The relative dispersion delay vanishes at this frequency. The scattering properties of the medium determine the scattering timescale \(\tau_{1500}\) there.</p>
+
+<p>For \(\tau_{1500}>0\), the response is</p>
+
+\[
+h_\nu(v)=\frac{H(v)}{\tau_\nu}e^{-v/\tau_\nu},\qquad
+\tau_\nu=\tau_{1500}\left(\frac{\nu}{\nu_r}\right)^{-\beta}.
+\tag{26}
+\]
+
+<p>The step function \(H(v)\) is zero for \(v<0\) and one for \(v\geq 0\). The exponent \(\beta\) is dimensionless. For \(\beta>0\), the scattering tail grows longer as the frequency decreases.</p>
+
+<p>When \(\tau_{1500}=0\), set \(C_{\rm sc}=C_D\) directly.</p>
+
+<p><strong>Physical meaning of the scattering timescale.</strong> In the one-sided exponential model, \(\tau_\nu\) is the mean extra delay in this channel relative to the unscattered path. Weighting each path by its share of the pulse area in Section 4.1 gives a mean extra delay of \(\sum_k w_k v_k\). For example, the path delayed by 5 ms carries 20% of the pulse area, so its contribution to the mean delay is \(0.2\times5=1\) ms. For a continuous distribution, signals with delays between \(v\) and \(v+dv\) account for a fraction \(h_\nu(v)\,dv\) of the total area. For the one-sided exponential response in equation (26),</p>
+
+\[
+\langle v\rangle
+=\int_0^\infty v\,h_\nu(v)\,dv
+=\tau_\nu .
+\tag{26a}
+\]
+
+<p><strong>Signal received within one scattering timescale.</strong> Consider an instantaneous pulse that would arrive at \(t'\) along the unscattered path. On a path with extra delay \(v\), it arrives at \(t=t'+v\). Beginning at \(t'\), the response takes one scattering timescale \(\tau_\nu\) to fall to \(1/e\) of its initial value. The fraction of the total area of this instantaneous pulse received during \([t',\,t'+\tau_\nu]\) is</p>
+
+\[
+\int_0^{\tau_\nu} h_\nu(v)\,dv
+=\int_0^{\tau_\nu}\frac{1}{\tau_\nu}e^{-v/\tau_\nu}\,dv
+=\left[-e^{-v/\tau_\nu}\right]_0^{\tau_\nu}
+=1-e^{-1}\approx63.2\%.
+\]
+
+<p>The remaining \(36.8\%\) arrives after \(t'+\tau_\nu\).</p>
+
+<p><strong>A Gaussian pulse of finite width.</strong> Divide the unscattered Gaussian pulse into very narrow time slices. Each slice has area \(C_D(t',\nu)\,dt'\) and can be treated as an instantaneous pulse. <strong>Each slice has its own time origin, the time \(t'\) at which it would have arrived without scattering.</strong> Starting from its own \(t'\), each slice delivers about \(63.2\%\) of its area within the next \(\tau_\nu\).</p>
+
+<p>Consider the single Gaussian pulse in Section 4.4. At 1500 MHz, the unscattered peak occurs at \(0\) ms. The FWHM is \(4\) ms, with half-maximum points at \(-2\) ms and \(2\) ms. With \(\tau_{1500}\approx2.8935\) ms, the table shows the reception windows for three slices taken from the leading edge, peak, and trailing edge.</p>
+
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Position on the unscattered profile</th>
+<th style="text-align:right">Time origin \(t'\)</th>
+<th style="text-align:right">Window containing about \(63.2\%\) of the slice’s area</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Leading half-maximum point</td>
+<td style="text-align:right">\(-2\) ms</td>
+<td style="text-align:right">\(-2\) to \(0.8935\) ms</td>
+</tr>
+<tr>
+<td>Peak</td>
+<td style="text-align:right">\(0\) ms</td>
+<td style="text-align:right">\(0\) to \(2.8935\) ms</td>
+</tr>
+<tr>
+<td>Trailing half-maximum point</td>
+<td style="text-align:right">\(2\) ms</td>
+<td style="text-align:right">\(2\) to \(4.8935\) ms</td>
+</tr>
+</tbody>
+</table></div>
+
+<p>Before scattering, half the area of the Gaussian pulse lies before \(t=0\). For example, a signal near the leading half-maximum point with an extra delay of \(1\) ms arrives at \(t=-2+1=-1\) ms. Even though every path has \(v\geq0\), part of the scattered pulse still arrives before the unscattered peak time.</p>
+
+<p>At a fixed frequency \(\nu\), measure the delay of each slice from its own unscattered arrival time \(t'\). Since every slice has the same mean delay \(\tau_\nu\), the time centroid of the pulse in that channel shifts later by \(\tau_\nu\) as well. The shift in the peak time depends on the original pulse shape, as illustrated in Section 4.4.</p>
+
+<h3>4.3 How scattering changes the time profile</h3>
+
+<p>In Section 4.1, the three paths have a mean extra delay of \(1.6\) ms. If each path had exactly the same delay of \(1.6\) ms, the three profiles would overlap perfectly and the entire pulse would simply arrive later. In the original example the delays are \(0\), \(2\), and \(5\) ms. The offsets between profiles broaden the combined pulse. <strong>The mean delay sets the shift in the time centroid. The spread in delays determines the broadening.</strong></p>
+
+<p>At a fixed frequency \(\nu\), compare the profile before scattering, \(C_D(t,\nu)\), with the profile after scattering, \(C_{\rm sc}(t,\nu)\). The following results apply to pulses of any shape, provided the full profile in this channel has a finite positive area and a finite temporal variance.</p>
+
+<p><strong>Why is the pulse area conserved?</strong> Each path shifts the original profile in time and multiplies it by the path weight. A time shift leaves the area under the curve unchanged. If the area before scattering is \(\mathcal A(\nu)\), the three paths in Section 4.1 contribute a total of \((0.5+0.3+0.2)\mathcal A(\nu)\). For a continuous distribution of delays, integrate equation (25) over time and substitute \(t'=t-v\) to obtain</p>
+
+\[
+\begin{aligned}
+\int_{-\infty}^{\infty} C_{\rm sc}(t,\nu)\,dt
+&=\int_0^\infty h_\nu(v)
+  \left[\int_{-\infty}^{\infty} C_D(t',\nu)\,dt'\right]dv\\
+&=\mathcal A(\nu)\int_0^\infty h_\nu(v)\,dv
+=\mathcal A(\nu).
+\end{aligned}
+\tag{27}
+\]
+
+<p>Area conservation follows from the normalization of the scattering response in this model. The area is the integral of the count profile in one channel over the full time axis, in counts·ms. A finite recording that misses part of the tail underestimates this area.</p>
+
+<p><strong>How far does the time centroid shift?</strong> The time centroid is the mean arrival time weighted by the area of each slice of the pulse. In Section 4.2, a slice that would have arrived near \(t'\) carries a fraction \(C_D(t',\nu)\,dt'/\mathcal A(\nu)\) of the total area. Weighting by this fraction gives the time centroid before scattering,</p>
+
+\[
+\bar t_D(\nu)=\frac{1}{\mathcal A(\nu)}
+\int_{-\infty}^{\infty} t'\,C_D(t',\nu)\,dt'.
+\]
+
+<p>Scattering delivers this slice along different paths at times \(t=t'+v\). From equation (26a), its mean arrival time is \(t'+\tau_\nu\). Taking the area-weighted mean over all slices gives the time centroid after scattering in this channel,</p>
+
+\[
+\bar t_{\rm sc}(\nu)
+=\frac{1}{\mathcal A(\nu)}
+\int_{-\infty}^{\infty}(t'+\tau_\nu)C_D(t',\nu)\,dt'
+=\bar t_D(\nu)+\tau_\nu .
+\]
+
+<p><strong>How much does the pulse broaden?</strong> To separate broadening from a shift of the entire pulse, measure the deviation of each arrival time from the centroid. The area-weighted mean of the squared deviations is the temporal variance. Denote the temporal standard deviations in this channel before and after scattering by \(\sigma_D\) and \(\sigma_{\rm sc}\), respectively. Then</p>
+
+\[
+\sigma_D^2=\left\langle(t'-\bar t_D)^2\right\rangle,\qquad
+\sigma_{\rm sc}^2=\left\langle(t-\bar t_{\rm sc})^2\right\rangle .
+\]
+
+<p>Since \(t=t'+v\), each arrival time differs from the new centroid by</p>
+
+\[
+t-\bar t_{\rm sc}=(t'-\bar t_D)+(v-\tau_\nu).
+\]
+
+<p>Equation (25) assumes that the leading edge, peak, and trailing edge of the pulse all experience the same delay distribution \(h_\nu(v)\). For any fixed \(t'\), the weighted mean over paths therefore satisfies \(\langle v-\tau_\nu\rangle=0\). When we square the expression above, the cross term \(2(t'-\bar t_D)(v-\tau_\nu)\) averages to zero. The two remaining terms give the temporal variance of the original pulse and the variance of the extra delay.</p>
+
+<p>For the one-sided exponential response in equation (26), integration by parts gives</p>
+
+\[
+\begin{aligned}
+\langle v^2\rangle
+&=\int_0^\infty \frac{v^2}{\tau_\nu}e^{-v/\tau_\nu}\,dv\\
+&=\left[-v^2e^{-v/\tau_\nu}\right]_0^\infty
+  +2\tau_\nu\langle v\rangle
+=2\tau_\nu^2.
+\end{aligned}
+\]
+
+<p>Thus \(\mathrm{Var}(v)=\langle v^2\rangle-\langle v\rangle^2=\tau_\nu^2\). When we measure pulse width by the temporal standard deviation, the widths in this channel obey</p>
+
+\[
+\sigma_{\rm sc}^2=\sigma_D^2+\tau_\nu^2,\qquad
+\sigma_{\rm sc}=\sqrt{\sigma_D^2+\tau_\nu^2}.
+\tag{28}
+\]
+
+<p>The temporal standard deviation accounts for the entire tail. The FWHM in Section 2.1 depends only on where the profile crosses half its peak height. Scattering gives the original Gaussian an asymmetric tail, so the Gaussian conversion in equation (4) no longer applies. Finding the peak time and the separation between the half-maximum points requires the full scattered profile.</p>
+
+<h3>4.4 The shape of a scattered Gaussian pulse</h3>
+
+<p>Return to the example in Section 4.2. At \(1500\) MHz, an unscattered Gaussian pulse peaks at \(t=0\) ms with a peak height of \(128\) counts and an FWHM of \(4\) ms. Take \(\tau_{1500}=2.8935\) ms. The time centroid in this channel shifts to \(2.8935\) ms. <strong>Does the pulse also peak at that time?</strong></p>
+
+<p><strong>Start with the unscattered Gaussian profile.</strong> Consider component \(i\) in any channel. From equations (3), (12), and (21), its peak after dispersion occurs at \(t_i(\nu)\) and still has height \(H_i(\nu)=A a_i S_i(\nu)\). Its contribution to \(C_D(t,\nu)\) is</p>
+
+\[
+C_{D,i}(t,\nu)=H_i(\nu)
+\exp\left[-\frac{(t-t_i(\nu))^2}{2\sigma_i^2}\right].
+\]
+
+<p>At reception time \(t\), a path with extra delay \(v\) delivers the signal from this Gaussian pulse at time \(t-v\). Write \(u=t-t_i(\nu)\), \(\sigma=\sigma_i\), and \(\tau=\tau_\nu>0\). Substituting the Gaussian profile and the one-sided exponential response into equation (25) gives the contribution of this scattered component at time \(t\) in counts,</p>
+
+\[
+C_{{\rm sc},i}(t,\nu)=
+\frac{H_i(\nu)}{\tau}\int_0^\infty
+\exp\left[-\frac{(u-v)^2}{2\sigma^2}-\frac{v}{\tau}\right]dv .
+\tag{29}
+\]
+
+<p><strong>How are the counts at each instant calculated?</strong> Equation (29) has an analytic solution, which the simulator evaluates directly at each sample time. First complete the square in the terms containing \(v\) in the exponent,</p>
+
+\[
+-\frac{(u-v)^2}{2\sigma^2}-\frac{v}{\tau}
+=-\frac{(v-u+\sigma^2/\tau)^2}{2\sigma^2}
+ +\frac{\sigma^2}{2\tau^2}-\frac{u}{\tau}.
+\]
+
+<p>The last two terms on the right are independent of \(v\), so the corresponding exponential factor can be taken outside the integral. Set \(z=(v-u+\sigma^2/\tau)/(\sqrt{2}\sigma)\), giving \(dv=\sqrt{2}\sigma\,dz\). At \(v=0\), the lower limit of integration becomes \(z_0=(\sigma/\tau-u/\sigma)/\sqrt{2}\).</p>
+
+<p>The complementary error function \(\mathrm{erfc}(x)=\frac{2}{\sqrt{\pi}}\int_x^\infty e^{-z^2}\,dz\) gives the area under the Gaussian curve \(e^{-z^2}\) from \(x\) to \(+\infty\) divided by the area from \(0\) to \(+\infty\). Setting \(x=z_0\) gives</p>
+
+\[
+\int_{z_0}^{\infty}e^{-z^2}\,dz
+=\frac{\sqrt{\pi}}{2}\,\mathrm{erfc}(z_0).
+\]
+
+<p>Substituting back into equation (29) gives</p>
+
+\[
+C_{{\rm sc},i}(t,\nu)=
+H_i(\nu)\sqrt{\frac{\pi}{2}}\frac{\sigma}{\tau}
+\exp\left(\frac{\sigma^2}{2\tau^2}-\frac{u}{\tau}\right)
+\mathrm{erfc}\left(\frac{\sigma/\tau-u/\sigma}{\sqrt{2}}\right).
+\tag{30}
+\]
+
+<p>For multiple components, sum their counts at each instant to obtain \(C_{\rm sc}(t,\nu)=\sum_i C_{{\rm sc},i}(t,\nu)\).</p>
+
+<p><strong>Returning to the single pulse at 1500 MHz.</strong> From equation (4), the temporal standard deviation before scattering is \(\sigma=4/\sqrt{8\ln 2}\ {\rm ms}\approx1.699\ {\rm ms}\). From equation (28), the temporal standard deviation after scattering is \(\sqrt{1.699^2+2.8935^2}\ {\rm ms}\approx3.36\ {\rm ms}\).</p>
+
+<p>Substitute \(H_1=128\) counts, \(u=t\), and the values of \(\sigma\) and \(\tau\) above into equation (30). At the original peak time \(t=0\) ms, the signal drops from \(128\) to \(62.34\) counts. At \(t=6\) ms, the unscattered Gaussian has fallen to \(0.25\) counts, while the scattered profile still contributes \(28.09\) counts. Part of the signal from near the peak is still arriving along longer paths, producing the tail.</p>
+
+<p>Maximizing the continuous profile in equation (30) gives a peak height of about \(82.21\) counts at about \(1.60\) ms. At <strong>half the scattered peak height</strong>, about \(41.11\) counts, the two crossings lie at \(-0.87\) ms and \(4.87\) ms. Their separation is \(5.74\) ms. From equations (5) and (27), the pulse area both before and after scattering is \(128\sqrt{2\pi}\,\sigma\approx545.01\) counts·ms.</p>
+
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th style="text-align:right">Before scattering</th>
+<th style="text-align:right">After scattering</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Peak height</td>
+<td style="text-align:right">128 counts</td>
+<td style="text-align:right">82.21 counts</td>
+</tr>
+<tr>
+<td>Peak time</td>
+<td style="text-align:right">0 ms</td>
+<td style="text-align:right">1.60 ms</td>
+</tr>
+<tr>
+<td>Time centroid</td>
+<td style="text-align:right">0 ms</td>
+<td style="text-align:right">2.89 ms</td>
+</tr>
+<tr>
+<td>Temporal standard deviation</td>
+<td style="text-align:right">1.70 ms</td>
+<td style="text-align:right">3.36 ms</td>
+</tr>
+<tr>
+<td>Full width at half maximum</td>
+<td style="text-align:right">4.00 ms</td>
+<td style="text-align:right">5.74 ms</td>
+</tr>
+<tr>
+<td>Pulse area</td>
+<td style="text-align:right">545.01 counts·ms</td>
+<td style="text-align:right">545.01 counts·ms</td>
+</tr>
+</tbody>
+</table></div>
+
+<p>By \(t=2.8935\) ms, the signal has fallen from its peak of \(82.21\) counts to \(71.45\) counts. The later arrivals in the tail still contribute to the mean, pulling the time centroid past the peak. In this example, <strong>the peak arrives \(1.60\) ms later, the time centroid shifts later by \(2.89\) ms, and the FWHM increases by \(1.74\) ms</strong>. The shift of the time centroid in this channel equals the scattering timescale.</p>
+</section>
+
+<section id="sampling-model">
+<h2>5 Scintillation, sampling, and receiver noise</h2>
+
+<h3>5.1 How scintillation changes the pulse spectrum</h3>
+
+<p><strong>What is scintillation?</strong> Imagine a burst with a flat intrinsic spectrum and the same pulse strength in every channel. Even with no receiver noise, the pulse at the telescope may appear bright in some frequency bands and faint in others. These fluctuations in brightness caused by the intervening medium are called scintillation. Here we consider <a target="_blank" rel="noopener" href="https://www.mdpi.com/2218-1997/7/11/453">diffractive scintillation</a>, which arises when radio waves traveling along different paths interfere.</p>
+
+<p><strong>Why does the interference depend on frequency?</strong> Return to the multipath picture in Section 4 and consider just two paths. When two wave crests arrive together at the telescope, the electric fields reinforce each other and the received power increases. When a crest meets a trough, the fields cancel in part or in full, reducing the power.</p>
+
+<p>Suppose the two waves arrive \(1\ \mu{\rm s}\) apart, and that this delay is approximately constant over a narrow frequency interval. Increasing the frequency by \(0.5\) MHz adds \(0.5\ {\rm MHz}\times1\ \mu{\rm s}=0.5\) cycles to the phase difference for this same delay. The phase difference changes by \(\pi\) radians, so two waves initially in phase are now in antiphase. In practice many paths contribute, with different delays between pairs of paths. Their superposition creates an irregular pattern of bright and faint patches across the spectrum.</p>
+
+<p>Section 4 focused on <strong>when signals traveling along different paths arrive</strong>. Temporal broadening persists when the interference terms average out. Here we ask <strong>how strong the combined signal from two or more paths is</strong> within a sufficiently narrow channel. If a channel spans many alternating bright and dark fringes, averaging across that channel reduces the fluctuations.</p>
+
+<p><strong>How the simulator applies scintillation.</strong> Relative motion of the source, the medium, and the observer can change the brightness at a fixed frequency over time. The simulator assumes that a burst is short enough for the scintillation pattern to remain effectively constant and that all components share this pattern. A single dimensionless gain \(m_j\) then suffices for each channel. In equation (2), the pulse contribution changes from \(C_{\rm sc}(t_n,\nu_j)\) to \(m_j C_{\rm sc}(t_n,\nu_j)\) before the receiver adds the baseline and noise. If \(m_j=1.5\), the leading edge, peak, and trailing edge of every component in this channel become 1.5 times as strong, with no change in peak time.</p>
+
+
+<p><strong>What do the two controls set?</strong></p>
+
+<ul>
+<li><strong>The scintillation modulation depth \(d\) sets the strength of the fluctuations.</strong> Across many realizations of the scintillation pattern, the gain in a given channel has mean one and standard deviation \(d\). When \(d=0\), every channel has unit gain. With \(d=0.5\), the standard deviation is 0.5, and individual gains can exceed 1.5. For a single burst, the mean gain across a finite band may differ from one.</li>
+<li><strong>The scintillation bandwidth \(B_{\rm sc}\) sets the frequency scale over which channels brighten and fade together.</strong> Nearby frequencies have similar phase differences and tend to have similar gains. The simulator assumes that this correlation decays exponentially with frequency separation. With scintillation enabled, the gain correlation between channels separated by \(B_{\rm sc}\) is \(1/e\approx0.37\). For example, with \(B_{\rm sc}=12\) MHz, the correlation is about 0.92 at a separation of 1 MHz and about 0.37 at 12 MHz. Increasing the bandwidth typically produces wider bright and faint patches in the spectrum.</li>
+</ul>
+
+<p>We construct \(m_j\) in two steps. First, find the gain distribution in a single channel. Then consider two channels and determine how the correlation between their gains depends on their frequency separation. Here \(\langle\cdot\rangle\) denotes an average over many independent realizations of the scintillation pattern.</p>
+
+<p><strong>What properties should the gain have?</strong> With scintillation enabled (\(d>0\)), the simulator sets the mean gain in each channel to one and assumes that the correlation between any two gains decays exponentially with frequency separation. In symbols,</p>
+
+\[
+\langle m_j\rangle=1,\qquad
+\operatorname{Corr}(m_i,m_j)
+=\exp\left(-\frac{|\nu_i-\nu_j|}{B_{\rm sc}}\right).
+\]
+
+<p>Signals at nearby frequencies follow similar paths, which provides a physical basis for correlated gains. The exponential decay is a statistical model chosen for the simulator. You can adjust \(B_{\rm sc}\) independently of the scattering timescale in Section 4.</p>
+
+<p><strong>Step 1. Generate the gain in one channel.</strong> The simulator represents the real and imaginary parts of a complex amplitude by two independent Gaussian random variables \(X_j\) and \(Y_j\). Both have mean zero and variance \(1/2\). Summing their squares gives the power gain \(G_j\). The parameter \(d\) scales its departure from one to give the gain \(m_j\) applied to the signal.</p>
+
+\[
+G_j=X_j^2+Y_j^2,\qquad m_j=1+d(G_j-1).
+\]
+
+<p>Each squared term has mean \(1/2\), so \(G_j\) has mean one. Changing \(d\) leaves \(\langle m_j\rangle\) equal to one. In this model, \(G_j\) follows an exponential distribution with mean one and standard deviation one.</p>
+
+<p><strong>Step 2. Let neighboring channels share some of the random fluctuations.</strong> Drawing \(X_j\) and \(Y_j\) independently for each channel would produce uncorrelated gains. Let \(\delta\nu\) be the spacing between adjacent channels and \(r=e^{-\delta\nu/B_{\rm sc}}\) the target correlation between their gains. Generate the first channel as in Step 1. For each subsequent channel, combine part of the previous channel’s amplitude with a new random amplitude,</p>
+
+\[
+\begin{aligned}
+X_{j+1}&=\sqrt r\,X_j+\sqrt{1-r}\,\xi_{j+1},\\
+Y_{j+1}&=\sqrt r\,Y_j+\sqrt{1-r}\,\eta_{j+1}.
+\end{aligned}
+\tag{31}
+\]
+
+<p>The new draws \(\xi_{j+1}\) and \(\eta_{j+1}\) at each step are independent Gaussian random variables with mean zero and variance \(1/2\). They are also independent of all previous channels. The resulting \(X_{j+1}\) and \(Y_{j+1}\) still have mean zero and variance \(1/2\), just like \(X_{j}\) and \(Y_{j}\).</p>
+
+<p>Hold the amplitude in channel \(j\) fixed and average only over the new draws \(\xi_{j+1}\) and \(\eta_{j+1}\). Since both draws have mean zero, the cross terms in the squared amplitudes average to zero, giving</p>
+
+\[
+\langle G_{j+1}\rangle_{\xi,\eta}=rG_j+(1-r),\qquad
+\langle m_{j+1}-1\rangle_{\xi,\eta}=r(m_j-1).
+\]
+
+<p>In other words, <strong>if the gain in one channel is \(0.5\) above or below one, the mean gain in the next channel is \(0.5r\) above or below one, respectively.</strong></p>
+
+<p>Multiply both sides of the second equation by \(m_j-1\) and take the average. The covariance between the two gains equals \(r\) times the variance in one channel. The two channels have the same variance, so the correlation coefficient is exactly \(r\). Each additional channel spacing multiplies the correlation by another factor of \(r\). After \(k\) steps,</p>
+
+\[
+\operatorname{Corr}(m_j,m_{j+k})=r^k
+=\exp\left(-\frac{k\,\delta\nu}{B_{\rm sc}}\right),\qquad k\geq0 .
+\tag{32}
+\]
+
+<p>For example, take \(B_{\rm sc}=12\) MHz and suppose the gain in one channel is \(1.5\). The mean gain in a channel \(1\) MHz away is \(1+0.5e^{-1/12}\approx1.46\). At a separation of \(12\) MHz, it is \(1+0.5e^{-1}\approx1.18\). These are conditional means given the enhanced gain in the starting channel. Each individual spectrum still fluctuates at random, and neighboring channels can be brighter than the starting channel.</p>
+
+<h3>5.2 Receiver noise and sampling</h3>
+
+<p>Scintillation modulates the pulse, while receiver noise also appears outside the pulse. Before quantization, the simulator draws independent Gaussian noise \(\epsilon_{jn}\) for every time–frequency bin, with mean zero and standard deviation \(\sigma_{\rm N}\). The standard deviation is the same across channels, and the fluctuations are independent.</p>
+
+<p>In real observations, channel filtering in the digital backend and spectral smoothing can correlate noise across channels. The strength of the correlation depends on the instrument and the processing. The simulator uses the independent-noise approximation.</p>
+
+<p>The simulator samples only at the center of each time–frequency bin. If a narrow pulse peaks between two samples, the recorded peak height may be too low. In real observations, finite integration time and dispersion across the width of a channel can also broaden narrow pulses.</p>
+</section>
+
+<section id="summary">
+<h2>Model summary</h2>
+
+<p>FRB Lab starts with the intrinsic emission of a burst, models its propagation, and samples the signal at the receiver to produce a Stokes \(I\) dynamic spectrum.</p>
+
+<ul>
+<li><strong>Intrinsic morphology.</strong> One or more components add to form a burst. Each component has a Gaussian time profile with a frequency-independent intrinsic width. Its peak time can vary linearly with frequency. The spectral envelope can be a Gaussian, a power law, or their product.</li>
+<li><strong>Propagation.</strong> Cold-plasma dispersion shifts the arrival time in each channel according to the \(\nu^{-2}\) law. A one-sided exponential response models multipath scattering, broadening the pulse and producing a tail. Scintillation correlates brightness fluctuations in neighboring channels. All components of a burst share the same scintillation pattern. The model sets the scattering timescale and scintillation bandwidth independently.</li>
+<li><strong>Receiver recording.</strong> The simulator samples the signal at the center of each time–frequency bin, adds a baseline and independent Gaussian noise in each bin, then quantizes the reading to an integer count at the selected bit depth.</li>
+</ul>
+</section>
+

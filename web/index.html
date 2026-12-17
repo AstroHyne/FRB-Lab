@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>FRB Lab · 快速射电暴模拟器 · Thinking Park</title>
+<link rel="stylesheet" href="guide-math.css">
+<link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#0b0c0e">
+<script defer src="locale.js"></script>
+<script defer src="presets.js"></script>
+<script defer src="modulation.js"></script>
+<script defer src="physics.js"></script>
+<script defer src="plots.js"></script>
+<script defer src="guide.js"></script>
+<script defer src="observed.js"></script>
+<script defer src="records.js"></script>
+<script defer src="observations.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="gridIcon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+ <symbol id="searchIcon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+ <symbol id="dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7.5 7.5h.01m9 9h.01m-4.51-4.5h.01m4.49-4.5h.01m-9 9h.01" stroke-width="3"/></symbol>
+ <symbol id="reset" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.7 7.5M3 5v6h6"/></symbol>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+ <symbol id="link" viewBox="0 0 24 24"><path d="m10 13.5 4-4M8 9l-3 3a5 5 0 1 0 7 7l3-3M9 8l3-3a5 5 0 1 1 7 7l-3 3"/></symbol>
+ <symbol id="infoIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3" stroke-linecap="round" stroke-width="2.3"/></symbol>
+</svg>
+<header class="mast">
+ <div class="shell">
+  <a class="brand" href="https://thinking-park.pages.dev/" target="_top">Thinking Park</a>
+  <span class="mast-label">FRB Lab</span>
+  <nav aria-label="实验室视图"><button data-page="studio" aria-current="page">模拟器</button><button data-page="gallery">形态图鉴</button><button data-page="observations">观测对照</button><button data-page="guide">原理与参数</button></nav>
+  <div class="language" role="group" aria-label="界面语言">
+   <button data-lang="en" lang="en" aria-pressed="true">English</button>
+   <button data-lang="zh-CN" lang="zh-CN" aria-pressed="false">中文</button>
+  </div>
+ </div>
+</header>
+<main class="shell">
+ <section id="studio">
+  <div class="intro">
+   <h1>快速射电暴模拟器</h1>
+  </div>
+  <div class="lab">
+   <aside class="controls">
+    <section class="panel control-panel">
+     <div class="bar"><h2>信号设置</h2><span class="tag">本征形态</span></div>
+     <div class="preset-field">脉冲形态模板</div>
+     <div class="menu">
+      <button id="preset" class="pick line" aria-expanded="false"><canvas id="spark" width="72" height="44"></canvas><span id="name">窄带单脉冲</span><svg class="mini"><use href="#down"/></svg></button>
+      <div id="presets" hidden class="popup"></div>
+     </div>
+     <div class="changer"><label for="spec">频谱形态</label><span class="selectbox"><select id="spec"><option value="gaussian">高斯谱</option><option value="power_law">幂律谱</option><option value="gaussian_power_law">高斯 × 幂律</option></select></span></div>
+     <div id="pulse"></div>
+     <div id="spectral"></div>
+     <div id="emitter"></div>
+     <div class="actions">
+       <button class="button" id="shuffle" title="随机生成一个模板">随机生成</button>
+       <button class="button reset" id="revert" title="恢复当前模板和初始观测参数">重置参数</button>
+     </div>
+    </section>
+    <section class="panel control-panel">
+     <div class="bar"><h2>传播效应</h2><button id="lock" aria-pressed="true" class="link"><svg><use href="#link"/></svg><span>DM 联动</span></button></div>
+     <div id="medium"></div>
+     <div id="screen"></div>
+    </section>
+   </aside>
+   <div class="bench">
+    <section class="panel compare">
+     <div class="panel-heading">
+    <div>
+      <h2 data-info="comparison">动态谱对照</h2>
+      <div id="gridStatus" role="status" hidden></div>
+    </div>
+    <div class="filetools">
+      <span class="selectbox"><select id="nbit" aria-label="量化位深">
+       <optgroup label="整数计数"><option value="1">1 bit</option><option value="2">2 bit</option><option value="4">4 bit</option><option value="8" selected>8 bit</option><option value="16">16 bit</option></optgroup>
+       <optgroup label="无符号整数演示"><option value="32">32 bit</option></optgroup>
+      </select></span>
+      <div class="menu"><button class="button" id="save" aria-expanded="false"><svg><use href="#download"/></svg>导出<svg class="mini"><use href="#down"/></svg></button>
+      <div class="popup" id="saveOptions" hidden>
+        <button id="samples">原始计数 <small>CSV</small></button>
+        <button id="png">动态谱对比图 <small>PNG</small></button>
+        <button id="scene">完整场景 <small>JSON</small></button>
+        <button id="yaml">Python 生成器配置 <small>YAML</small></button>
+      </div></div>
+    </div>
+     </div>
+  <div class="pair">
+   <figure>
+    <figcaption><h3>消色散前</h3><div class="num" id="beforeDM"></div><button class="square expand" aria-label="放大消色散前的动态谱" data-panel="0"><svg><use href="#expand"/></svg></button></figcaption>
+    <div class="plot"><canvas id="raw" aria-label="消色散前的频率平均轮廓与动态谱"></canvas><div class="cursor" hidden></div></div>
+   </figure>
+   <figure>
+    <figcaption><h3>消色散后</h3><div class="num" id="afterDM"></div><button class="square expand" aria-label="放大消色散后的动态谱" data-panel="1"><svg><use href="#expand"/></svg></button></figcaption>
+    <div class="plot"><canvas id="corrected" aria-label="消色散后的频率平均轮廓与动态谱"></canvas><div class="cursor" hidden></div></div>
+   </figure>
+  </div>
+  <div class="chartfoot">
+    <div class="legend"><span id="scaleUnit">计数 (counts)</span><span class="num" id="cmin"></span><i></i><span class="num" id="cmax"></span></div>
+    <div class="checks">
+     <label><input id="shared" type="checkbox">统一时间轴</label>
+     <label><input id="tracks" type="checkbox">到达轨迹</label>
+     <label><input id="noisy" type="checkbox" checked>背景噪声</label>
+    </div>
+  </div>
+  <div id="warnings" role="status" hidden></div>
+     <dl class="values">
+      <div><dt data-info="delay">半高点间色散时延</dt><dd id="sweep"></dd></div>
+      <div><dt data-info="band">拟合谱宽 FWHM</dt><dd id="span"></dd></div>
+      <div><dt data-info="residual">残余 DM</dt><dd id="residual"></dd></div>
+      <div><dt>时间采样间隔</dt><dd id="deltaT"></dd></div>
+     </dl>
+    </section>
+    <div class="previews">
+     <section class="panel control-panel">
+      <div class="bar"><h2 data-info="time">消色散时间轮廓</h2><span id="timeWidth" class="tag"></span></div>
+      <canvas id="temporal" class="sensor-plot" aria-label="消色散后全频带平均计数减去背景基线，单位为 counts"></canvas>
+      <p class="hint" id="gateInfo"></p>
+     </section>
+     <section class="panel control-panel">
+      <div class="bar"><h2 data-info="spectrum">脉冲窗内频谱</h2><span id="channelCount" class="tag"></span></div>
+      <canvas id="envelope" class="sensor-plot" aria-label="各频道窗内平均计数减去背景基线，单位为 counts"></canvas>
+      <p class="hint" id="spanInfo"></p>
+     </section>
+    </div>
+    <section class="panel control-panel" id="instrument">
+     <div class="bar"><h2>接收机与采样</h2><span class="tag" id="codeRange"></span></div>
+     <div class="receiver-grid">
+      <div>
+       <h3 data-info="noise">接收机噪声</h3>
+       <div id="receiver"></div>
+       <div class="changer"><span data-info="seed"><label for="seed">随机种子</label></span><input type="number" id="seed" min="0" max="4294967295" step="1"><button class="square" id="newSeed" aria-label="更换随机种子"><svg><use href="#dice"/></svg></button></div>
+      </div>
+      <div>
+       <h3 data-info="quantization">基线与量化</h3>
+       <div id="pedestal"></div>
+       <dl class="count-summary">
+        <div><dt>原始计数范围</dt><dd id="rawRange"></dd></div>
+        <div><dt>超量程样本 / 全部样本</dt><dd id="clipCount"></dd></div>
+       </dl>
+      </div>
+     </div>
+    </section>
+   </div>
+  </div>
+  <details class="panel" id="advanced" open>
+    <summary>观测网格 <span class="num" id="sampling"></span></summary>
+    <div class="advanced-grid">
+      <section>
+        <div class="grid-actions">
+         <button class="button" id="fastSetup">FAST 观测配置</button>
+         <button class="button" id="demoSetup">演示</button>
+        </div>
+        <div class="changer"><label for="nchan">频道数</label><span class="selectbox"><select id="nchan">
+          <optgroup label="FAST 脉冲星终端">
+           <option>4096</option><option>2048</option><option>1024</option><option>8192</option>
+          </optgroup>
+          <optgroup label="演示">
+           <option>512</option><option selected>256</option><option>128</option><option>64</option>
+          </optgroup>
+        </select></span></div>
+        <div class="changer"><label for="resolution">采样间隔</label><span class="selectbox"><select id="resolution">
+          <optgroup label="FAST 脉冲星终端">
+           <option value="0.049152">49.152 μs</option><option value="0.098304">98.304 μs</option><option value="0.196608">196.608 μs</option>
+          </optgroup>
+          <optgroup label="演示">
+           <option value="0" selected>自动（随脉宽）</option><option value="0.0001">0.1 μs</option><option value="0.001">1 μs</option><option value="0.01">10 μs</option><option value="0.1">0.1 ms</option><option value="0.5">0.5 ms</option><option value="1">1 ms</option>
+          </optgroup>
+        </select></span></div>
+        <div id="grid"></div>
+      </section>
+      <section>
+      <div class="bar"><h3 data-info="grid"><span id="gridMode"></span></h3><span id="gridProgress" class="tag" role="status"></span></div>
+      <dl class="grid-summary">
+       <div><dt>频率 × 时间</dt><dd id="gridInfo"></dd></div>
+       <div><dt>频道宽度</dt><dd id="channelWidth"></dd></div>
+       <div><dt>采样间隔</dt><dd id="gridStep"></dd></div>
+       <div><dt>频谱采样率</dt><dd id="gridRate"></dd></div>
+       <div><dt>时间跨度</dt><dd id="timeSpan"></dd></div>
+      </dl>
+      <p class="hint" id="gridNote"></p>
+      </section>
+    </div>
+  </details>
+ </section>
+ <section id="gallery" hidden>
+   <h1>形态图鉴</h1>
+   <p>横轴向右为时间增加，纵轴向上为频率升高。各图已消色散并关闭噪声，时间范围各自调整。颜色共用 8 位量程（0–255 counts）。点击可载入模板。</p>
+   <h2>单分量</h2><div class="cards" id="single"></div>
+   <h2>多分量</h2><div class="cards" id="multiple"></div>
+ </section>
+ <section id="observations" hidden>
+   <div class="observed-head">
+    <div><h1>观测对照</h1><p id="archiveMeta"></p></div>
+    <div class="browse">
+     <button id="toggleCards" class="button reset" aria-controls="recordLibrary" aria-expanded="false"><svg><use href="#gridIcon"/></svg><span>卡片总览</span></button>
+     <button id="previousRecord" aria-label="上一次爆发" class="square"><svg><use href="#down"/></svg></button>
+     <span class="num" id="counter" aria-live="polite"></span>
+     <button id="nextRecord" aria-label="下一次爆发" class="square"><svg><use href="#down"/></svg></button>
+    </div>
+   </div>
+   <div class="obs-layout">
+    <aside class="panel record-library" id="recordLibrary" aria-label="观测样本">
+     <div class="record-tools">
+      <div class="library-heading">
+       <h2>观测样本 <span class="num" id="resultCount" aria-live="polite"></span></h2>
+       <button id="clearFilters" hidden>清除筛选</button>
+      </div>
+      <label class="record-query"><svg aria-hidden="true"><use href="#searchIcon"/></svg>
+       <input id="recordSearch" type="search" placeholder="搜索源名、编号或形态" aria-label="搜索源名、编号或形态" autocomplete="off" spellcheck="false">
+      </label>
+      <span class="selectbox"><select aria-label="筛选望远镜" id="instrumentFilter"><option value="">全部望远镜</option></select></span>
+     </div>
+     <div id="records" role="group" aria-label="实测动态谱缩略图"></div>
+    </aside>
+    <div id="noRecords" role="status" class="panel" hidden>
+     <p>没有匹配的爆发</p>
+     <button class="button reset" id="restoreRecords">显示全部样本</button>
+    </div>
+    <div class="record-detail" id="recordDetail">
+    <section class="panel compare">
+     <div class="panel-heading">
+       <div><h2 id="eventName" tabindex="-1"></h2><p class="num" id="eventMeta"></p></div>
+       <div class="checks">
+        <label><input id="oneFit" type="checkbox">单分量拟合</label>
+        <label><input id="difference" type="checkbox">查看残差</label>
+       </div>
+     </div>
+     <div class="pair">
+      <figure>
+       <figcaption><h3>实测值</h3><div class="num" id="telescope"></div></figcaption>
+       <div class="plot"><canvas id="measured" aria-label="实测轮廓与动态谱"></canvas><div class="cursor" hidden></div></div>
+      </figure>
+      <figure>
+       <figcaption><h3 id="modelTitle">拟合值</h3><div class="num" id="fitSummary"></div></figcaption>
+       <div class="plot"><canvas id="predicted" aria-label="模拟或残差轮廓与动态谱"></canvas><div class="cursor" hidden></div></div>
+      </figure>
+     </div>
+     <div class="chartfoot">
+      <div class="legend"><span data-info="observedScale">归一化读数（无量纲）</span><span id="lowObs" class="num"></span><i id="obsScale"></i><span id="highObs" class="num"></span></div>
+      <div class="legend" id="resKey" hidden><span>残差（无量纲）</span><span id="resMin" class="num"></span><i></i><span id="resMax" class="num"></span></div>
+     </div>
+     <dl class="values">
+      <div><dt>分量数</dt><dd id="fitCount"></dd></div>
+      <div><dt>有效像素数</dt><dd id="fitN"></dd></div>
+      <div><dt>像素相关系数 r</dt><dd id="fitR"></dd></div>
+      <div><dt>残差均方根 / 实测峰值</dt><dd id="fitRms"></dd></div>
+     </dl>
+   </section>
+   <section class="obs-info">
+    <div>
+     <h2 id="feature"></h2><p id="compareNote"></p>
+     <div class="source"><h3>观测数据</h3><p id="obsSource"></p></div>
+    </div>
+    <div>
+     <h2>拟合分量</h2>
+     <div class="table-scroll">
+      <table><thead><tr><th>中心时刻<br><span id="timeUnit">ms</span></th><th>频率<br>MHz</th><th>时宽<br><span id="widthUnit">ms</span></th><th>带宽<br>MHz</th><th>拟合振幅<br>无量纲</th></tr></thead><tbody id="fitTable"></tbody></table>
+     </div>
+     <p class="table-note">时宽和带宽均为半高全宽。</p>
+    </div>
+   </section>
+   <details class="method" open>
+    <summary>拟合方法与读数约定</summary>
+    <p>对已消色散的动态谱逐频道扣除基线，再将每个观测窗口内的有效像素值除以该窗口的实测峰值。两图共用时频网格和有效像素。顶部曲线逐时刻对有效频道取平均，以实测曲线的峰值时刻为时间零点。</p>
+    <p>根据实测动态谱目测确定分量数和初始位置。每个分量由振幅、时间高斯函数和频率高斯函数相乘得到。对所有有效像素赋予相同权重，分别用最小二乘法拟合单分量和多分量模型。</p>
+    <p>逐像素用实测值减去拟合值得到残差，暖色表示正值，冷色表示负值。用所有有效像素计算实测值与拟合值的皮尔逊相关系数，以及残差的均方根。</p>
+   </details>
+   </div>
+   </div>
+ </section>
+ <article id="guide" hidden></article>
+</main>
+<div id="infoTip" role="tooltip" hidden></div>
+<dialog id="focus"><div class="bar"><h2></h2><span id="focusUnit" class="tag"></span><button class="square" aria-label="关闭"><svg><use href="#close"/></svg></button></div><div class="plot"><canvas></canvas><div class="cursor" hidden></div></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

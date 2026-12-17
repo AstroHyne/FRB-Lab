@@ -1,0 +1,17 @@
+# Channel edges in MHz; time edges in ms. Amplitude is arbitrary linear intensity.
+signal:
+  dm_pc_cm3: 120.0
+  intrinsic_fwhm_ms: 4.0
+  reference_toa_ms: 20.0
+  reference_frequency_mhz: 1500.0
+  spectral_center_mhz: 1250.0
+  spectral_fwhm_mhz: 180.0
+  frequency_min_mhz: 1000.0
+  frequency_max_mhz: 1500.0
+  channel_count: 256
+  time_start_ms: -10.0
+  time_stop_ms: 480.0
+  time_resolution_ms: 0.2
+  amplitude: 1.0
+  random_seed: 20261009
+comparison_dm_pc_cm3: [0.0, 60.0, 120.0, 180.0]
