@@ -1,0 +1,59 @@
+name: Publish FRB Lab
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: publish-frb-lab
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build the standalone page from source
+        run: |
+          python -m pip install -r requirements.txt 'pytest>=8' markdown-it-py==2.2.0 mdit-py-plugins==0.3.0
+          npm ci --prefix web --ignore-scripts
+          python web/typeset.py --from-md
+          python web/build.py
+      - name: Check browser model, observations and offline bundle
+        run: |
+          for file in web/*.js; do node --check "$file"; done
+          python -m pytest -q tests/test_web.py tests/test_web_parameter_sweep.py tests/test_observations.py
+      - name: Publish only the tested HTML and its source revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          parent=()
+          if test -n "$(git ls-remote origin refs/heads/site)"; then
+            git fetch --depth=1 origin refs/heads/site
+            parent=(-p "$(git rev-parse FETCH_HEAD)")
+          fi
+          if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]; then
+            echo "A newer main revision is available. Skipping this build."
+            exit 0
+          fi
+          page=$(git hash-object -w FRB-Lab.html)
+          revision=$(echo "$GITHUB_SHA" | git hash-object -w --stdin)
+          tree=$(printf '100644 blob %s\tFRB-Lab.html\n100644 blob %s\tREVISION\n' "$page" "$revision" | git mktree)
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Build from $GITHUB_SHA")
+          git push origin "$commit:refs/heads/site"
