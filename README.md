@@ -1,6 +1,6 @@
 # FRB Lab
 
-**[Try FRB Lab on Thinking Park ↗](https://thinking-park.pages.dev/static/frb-lab/)** · [中文说明](README.zh-CN.md) · [Offline HTML](FRB-Lab.html) · [Observation credits](docs/observations.md)
+**[Try FRB Lab on Thinking Park ↗](https://thinking-park.pages.dev/static/frb-lab/)** · [中文说明](README.zh-CN.md) · [Offline HTML](https://github.com/AstroHyne/FRB-Lab/blob/site/FRB-Lab.html) · [Observation credits](docs/observations.md)
 
 Simulate a fast radio burst and see how it would appear in a radio telescope. Adjust dispersion, scattering, scintillation and receiver noise, then compare the raw and dedispersed dynamic spectra. The interactive lab runs entirely in your browser in English or Chinese.
 
@@ -14,7 +14,7 @@ This directory contains the signal model and an independent injection interface.
 
 ## Interactive FRB Lab
 
-Download [FRB-Lab.html](FRB-Lab.html) using GitHub’s **Download raw file** button and open it offline in a browser. Each visit starts in English. Use **English / 中文** in the header to switch languages without changing the simulation or the selected observation. Choose one of 16 templates or generate a random example. Enter pulse widths in ms and spectral widths in MHz. When widths differ, editing the first component scales the others in proportion, preserving the template's relative weights and time offsets. A nonzero spectral index on a Gaussian switches to a Gaussian times a power law.
+Download [FRB-Lab.html](https://github.com/AstroHyne/FRB-Lab/blob/site/FRB-Lab.html) using GitHub’s **Download raw file** button and open it offline in a browser. Each visit starts in English. Use **English / 中文** in the header to switch languages without changing the simulation or the selected observation. Choose one of 16 templates or generate a random example. Enter pulse widths in ms and spectral widths in MHz. When widths differ, editing the first component scales the others in proportion, preserving the template's relative weights and time offsets. A nonzero spectral index on a Gaussian switches to a Gaussian times a power law.
 
 DM, scattering and [scintillation](src/modulation.py) are separate propagation settings and keep the selected template. In linked mode, editing either DM updates both values. Restoring the link adopts the input DM. The preview uses the input DM to predict the dispersion delay between the two half-maximum frequencies of a Gaussian fitted to the on-pulse spectrum. It leaves the bandwidth and delay blank if the width is unresolved or either crossing lies outside the sampled band.
 
@@ -40,9 +40,15 @@ python examples/render_scene.py frb-scene.json --output outputs/scene.npz
 
 In `frb-studio-3`, `signal.amplitude`, `display.baseline_counts` and `display.noise_counts` store $A$, $B$ and $\sigma$ in counts. In the replay archive, `raw` holds unsigned integer counts and `dedispersed` holds floating-point counts, with NaN outside the recorded window. Both arrays use the full **(frequency, time)** grid. The archive also includes `time_ms`, `frequency_mhz`, scintillation `gains` and `metadata_json`. The replay script preserves the original algorithms for `frb-studio-1` and `frb-studio-2`. The injection API below takes its background in **(time, frequency)** order.
 
+### Publishing to Thinking Park
+
+Edit the sources on `main` and push. [GitHub Actions](https://github.com/AstroHyne/FRB-Lab/actions/workflows/publish.yml) rebuilds the bilingual guide, presets and standalone page, then runs the web and observation tests. Only successful builds update the [site branch](https://github.com/AstroHyne/FRB-Lab/tree/site). Its `REVISION` file identifies the source commit. Thinking Park serves that build at the same URL after caches refresh. The blog includes a static fallback for upstream outages.
+
+The root `FRB-Lab.html` is a local build output. Edit `web/`, `src/` and the guide sources instead. For direct UI changes, open `web/index.html` locally to preview them.
+
 ### Rebuilding the offline page
 
-Install the build dependencies with `npm ci --prefix web`. After editing the [Chinese Markdown guide](原理与参数.md), update the [English guide](web/guide-source.en.html) and run `python web/typeset.py --from-md` with `markdown-it-py` and `mdit-py-plugins` installed. To typeset both HTML sources directly, run `python web/typeset.py`. KaTeX pre-renders the formulas and embeds the fonts. Run `python web/build.py` to bundle the [web sources](web) and [Python presets](src/morphologies.py) into the offline HTML.
+Install the Python dependencies with `python -m pip install -r requirements.txt markdown-it-py==2.2.0 mdit-py-plugins==0.3.0` and the math renderer with `npm ci --prefix web`. After editing the [Chinese Markdown guide](原理与参数.md), update the [English guide](web/guide-source.en.html) and run `python web/typeset.py --from-md` with `markdown-it-py` and `mdit-py-plugins` installed. To typeset both HTML sources directly, run `python web/typeset.py`. KaTeX pre-renders the formulas and embeds the fonts. Run `python web/build.py` to bundle the [web sources](web) and [Python presets](src/morphologies.py) into the offline HTML.
 
 With Playwright installed, run `node tests/browser_ui.cjs` from this directory to exercise the controls, plots, language switch, observation filters and downloads offline. Set `CHROME_BIN` to a local Chromium executable or use Playwright's Chromium.
 
@@ -144,6 +150,7 @@ The PSRFITS example needs Astropy. It uses a short synthetic observation and a s
 
 ```bash
 python -m pip install -r requirements-dev.txt
+python web/build.py
 python -m pytest -q
 python examples/check_templates.py --convergence --plot outputs/templates.png
 ```

@@ -9,4 +9,4 @@
 
 The browser samples the signal at bin centers. Its 16 presets include eight exploratory examples outside the injection benchmark. The replay tests check integer counts and interpolated profiles. The observation tests compare models and residuals for 23 measured windows on their own normalized scales.
 
-Run `python -m pytest -q` and `node tests/browser_ui.cjs` from the repository root. See the [build instructions](../README.md#rebuilding-the-offline-page) for dependencies. For real PSRFITS observations, check the time reference and refresh the leap-second table before interpreting UTC epochs.
+Build the offline page with `python web/build.py` first. Run `python -m pytest -q` and `node tests/browser_ui.cjs` from the repository root. See the [build instructions](../README.md#rebuilding-the-offline-page) for dependencies. For real PSRFITS observations, check the time reference and refresh the leap-second table before interpreting UTC epochs.

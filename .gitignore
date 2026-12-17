@@ -23,3 +23,6 @@ outputs/
 *.pt
 *.pth
 *.ckpt
+
+# Local bundle. Published builds live on the site branch.
+/FRB-Lab.html

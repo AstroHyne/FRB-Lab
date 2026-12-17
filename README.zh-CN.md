@@ -4,9 +4,24 @@
 
 你可以从一次爆发的本征形态出发，调节色散、散射、闪烁和接收机噪声，对照消色散前后的动态谱，也可以查看真实观测及其拟合残差。
 
+## 修改与自动发布
+
+在 `main` 分支修改源文件，提交并推送。无需手动复制网页到博客。
+
+| 修改内容 | 文件 |
+| --- | --- |
+| 页面、样式、交互与翻译 | `web/index.html`、`web/style.css`、`web/app.js`、`web/locale.js` |
+| 浏览器物理计算和绘图 | `web/physics.js`、`web/modulation.js`、`web/plots.js` |
+| 模板和 Python 模型 | `src/morphologies.py` 和 `src/` 下的模型模块 |
+| 中英文讲义 | `原理与参数.md`、`web/guide-source.en.html` |
+
+[GitHub Actions](https://github.com/AstroHyne/FRB-Lab/actions/workflows/publish.yml) 自动生成模板、讲义和离线网页，测试通过后更新 [site 分支](https://github.com/AstroHyne/FRB-Lab/tree/site)。`REVISION` 记录对应的 main 提交。构建失败时保留上一次成功版本。Thinking Park 读取该分支的网页，缓存刷新可能需要几分钟。已经打开的网页需要刷新。
+
+本地可直接打开 `web/index.html` 预览。若更新了模板或讲义，按[构建说明](README.md#rebuilding-the-offline-page)重新生成。根目录的 `FRB-Lab.html` 是本地生成文件。直接修改它不会发布。
+
 ## 离线使用
 
-用浏览器打开 [FRB-Lab.html](FRB-Lab.html)，可以离线调节参数、查看消色散前后的动态谱，不需要安装 Python。网页默认使用英文，点击顶部的“中文”即可切换，当前参数和选中的观测样本都会保留。先选“三级下漂”，点击“DM 联动”切换为独立模式，将消色散 DM 从 80 调成 75 pc cm⁻³。此时输入值仍为 80。点击“DM 独立”恢复联动，检查正确消色散后分量的内禀漂移。
+下载并用浏览器打开 [FRB-Lab.html](https://github.com/AstroHyne/FRB-Lab/blob/site/FRB-Lab.html)，可以离线调节参数、查看消色散前后的动态谱，不需要安装 Python。网页默认使用英文，点击顶部的“中文”即可切换，当前参数和选中的观测样本都会保留。先选“三级下漂”，点击“DM 联动”切换为独立模式，将消色散 DM 从 80 调成 75 pc cm⁻³。此时输入值仍为 80。点击“DM 独立”恢复联动，检查正确消色散后分量的内禀漂移。
 
 ## 交互模拟
 
@@ -90,6 +105,7 @@ python examples/inject_demo.py --family P07 --rho 10 --output outputs/p07.npz
 ```bash
 python examples/check_templates.py --family P01
 python examples/check_templates.py --convergence --plot outputs/templates.png
+python web/build.py
 python -m pytest -q
 ```
 
