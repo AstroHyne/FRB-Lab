@@ -38,8 +38,7 @@ I_0(t,\nu)=A\sum_{i=1}^{N} a_i S_i(\nu)\,G_i\bigl(t-T_i(\nu)\bigr).
 
 ```math
 \begin{aligned}
-L_D(\nu)&=K\,\mathrm{DM}\left(\nu^{-2}-\nu_r^{-2}\right),\\
-I_D(t,\nu)&=I_0\bigl(t-L_D(\nu),\nu\bigr).
+L_D(\nu)&=K\,\mathrm{DM}\left(\nu^{-2}-\nu_r^{-2}\right),\\ I_D(t,\nu)&=I_0\bigl(t-L_D(\nu),\nu\bigr).
 \end{aligned}
 ```
 
@@ -49,8 +48,7 @@ I_D(t,\nu)&=I_0\bigl(t-L_D(\nu),\nu\bigr).
 
 ```math
 \begin{aligned}
-\tau_\nu&=\tau_s\left(\frac{\nu}{\nu_s}\right)^{-\beta},\\
-I_{\mathrm{sc}}(t,\nu)&=\int_0^\infty I_D(t-v,\nu)\,\frac{e^{-v/\tau_\nu}}{\tau_\nu}\,dv.
+\tau_\nu&=\tau_s\left(\frac{\nu}{\nu_s}\right)^{-\beta},\\ I_{\mathrm{sc}}(t,\nu)&=\int_0^\infty I_D(t-v,\nu)\,\frac{e^{-v/\tau_\nu}}{\tau_\nu}\,dv.
 \end{aligned}
 ```
 
@@ -60,8 +58,7 @@ I_{\mathrm{sc}}(t,\nu)&=\int_0^\infty I_D(t-v,\nu)\,\frac{e^{-v/\tau_\nu}}{\tau_
 
 ```math
 \begin{aligned}
-m_j&=1+d\left(|E_j|^2-1\right),\\
-\operatorname{Cov}(m_j,m_k)&=d^2\exp\left(-\frac{|\nu_j-\nu_k|}{B_{\mathrm{sc}}}\right).
+m_j&=1+d\left(|E_j|^2-1\right),\\ \mathrm{Cov}(m_j,m_k)&=d^2\exp\left(-\frac{|\nu_j-\nu_k|}{B_{\mathrm{sc}}}\right).
 \end{aligned}
 ```
 
@@ -77,11 +74,11 @@ R_{jn}=\frac{1}{\Delta\nu\,\Delta t}
 \int_{t_n-\Delta t/2}^{t_n+\Delta t/2} I_{\mathrm{sc}}(t,\nu)\,dt\,d\nu.
 ```
 
-**基线与噪声。** 设 $`R_{jn}`$ 为无噪声的采样信号，$`B`$ 为基线。可选的闪烁增益只作用于信号，随后每个时频格独立加入标准差为 $`\sigma_{\mathrm N}`$ 的高斯噪声。
+**基线与噪声。** 设 $`R_{jn}`$ 为无噪声的采样信号，$`B`$ 为基线。可选的闪烁增益只作用于信号，随后每个时频格独立加入标准差为 $`\sigma_{\mathrm{N}}`$ 的高斯噪声。
 
 ```math
 X_{jn}=B+m_j R_{jn}+\epsilon_{jn},
-\qquad \epsilon_{jn}\sim\mathcal{N}(0,\sigma_{\mathrm N}^2).
+\qquad \epsilon_{jn}\sim\mathcal{N}(0,\sigma_{\mathrm{N}}^2).
 ```
 
 `observe` 默认不施加闪烁，即 $`m_j=1`$。[场景回放](examples/render_scene.py)在中心采样后、加入噪声前施加闪烁增益。
@@ -89,7 +86,7 @@ X_{jn}=B+m_j R_{jn}+\epsilon_{jn},
 **量化。** 默认保留浮点数。选择 $`b`$ 位整数量化时，将输入范围 $`[L,U]`$ 线性映射到整数码，四舍五入后将越界值限制在两端。
 
 ```math
-C_{jn}=\operatorname{clip}\left(
+C_{jn}=\mathrm{clip}\left(
 \left\lfloor\frac{X_{jn}-L}{U-L}(2^b-1)+\frac12\right\rfloor,
 0,2^b-1\right).
 ```

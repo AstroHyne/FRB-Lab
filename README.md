@@ -38,8 +38,7 @@ I_0(t,\nu)=A\sum_{i=1}^{N} a_i S_i(\nu)\,G_i\bigl(t-T_i(\nu)\bigr).
 
 ```math
 \begin{aligned}
-L_D(\nu)&=K\,\mathrm{DM}\left(\nu^{-2}-\nu_r^{-2}\right),\\
-I_D(t,\nu)&=I_0\bigl(t-L_D(\nu),\nu\bigr).
+L_D(\nu)&=K\,\mathrm{DM}\left(\nu^{-2}-\nu_r^{-2}\right),\\ I_D(t,\nu)&=I_0\bigl(t-L_D(\nu),\nu\bigr).
 \end{aligned}
 ```
 
@@ -49,8 +48,7 @@ With frequency in MHz, DM in pc cm⁻³ and time in ms, $`K=4.148808\times10^6`$
 
 ```math
 \begin{aligned}
-\tau_\nu&=\tau_s\left(\frac{\nu}{\nu_s}\right)^{-\beta},\\
-I_{\mathrm{sc}}(t,\nu)&=\int_0^\infty I_D(t-v,\nu)\,\frac{e^{-v/\tau_\nu}}{\tau_\nu}\,dv.
+\tau_\nu&=\tau_s\left(\frac{\nu}{\nu_s}\right)^{-\beta},\\ I_{\mathrm{sc}}(t,\nu)&=\int_0^\infty I_D(t-v,\nu)\,\frac{e^{-v/\tau_\nu}}{\tau_\nu}\,dv.
 \end{aligned}
 ```
 
@@ -60,8 +58,7 @@ Scattering preserves the pulse area over an infinite time window. A zero scatter
 
 ```math
 \begin{aligned}
-m_j&=1+d\left(|E_j|^2-1\right),\\
-\operatorname{Cov}(m_j,m_k)&=d^2\exp\left(-\frac{|\nu_j-\nu_k|}{B_{\mathrm{sc}}}\right).
+m_j&=1+d\left(|E_j|^2-1\right),\\ \mathrm{Cov}(m_j,m_k)&=d^2\exp\left(-\frac{|\nu_j-\nu_k|}{B_{\mathrm{sc}}}\right).
 \end{aligned}
 ```
 
@@ -77,11 +74,11 @@ R_{jn}=\frac{1}{\Delta\nu\,\Delta t}
 \int_{t_n-\Delta t/2}^{t_n+\Delta t/2} I_{\mathrm{sc}}(t,\nu)\,dt\,d\nu.
 ```
 
-**Baseline and noise.** Let $`R_{jn}`$ be the noiseless sample and $`B`$ the baseline. The optional scintillation gain multiplies only the signal. Each output sample then receives independent Gaussian noise with standard deviation $`\sigma_{\mathrm N}`$.
+**Baseline and noise.** Let $`R_{jn}`$ be the noiseless sample and $`B`$ the baseline. The optional scintillation gain multiplies only the signal. Each output sample then receives independent Gaussian noise with standard deviation $`\sigma_{\mathrm{N}}`$.
 
 ```math
 X_{jn}=B+m_j R_{jn}+\epsilon_{jn},
-\qquad \epsilon_{jn}\sim\mathcal{N}(0,\sigma_{\mathrm N}^2).
+\qquad \epsilon_{jn}\sim\mathcal{N}(0,\sigma_{\mathrm{N}}^2).
 ```
 
 `observe` uses $`m_j=1`$. [Scene replay](examples/render_scene.py) applies the optional gain after sampling at bin centers and before adding receiver noise.
@@ -89,7 +86,7 @@ X_{jn}=B+m_j R_{jn}+\epsilon_{jn},
 **Quantization.** The default output is floating point. In $`b`$-bit integer mode, the instrument maps the input range $`[L,U]`$ to integer codes, rounds to the nearest code and clips out-of-range values.
 
 ```math
-C_{jn}=\operatorname{clip}\left(
+C_{jn}=\mathrm{clip}\left(
 \left\lfloor\frac{X_{jn}-L}{U-L}(2^b-1)+\frac12\right\rfloor,
 0,2^b-1\right).
 ```
