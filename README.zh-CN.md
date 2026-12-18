@@ -37,9 +37,11 @@ I_0(t,\nu)=A\sum_{i=1}^{N} a_i S_i(\nu)\,G_i\bigl(t-T_i(\nu)\bigr).
 **色散。** 所有分量共享同一个色散量 DM。冷等离子体使低频信号更晚到达，各频率相对 $`\nu_r`$ 的时延和色散后的动态谱为
 
 ```math
-\begin{aligned}
-L_D(\nu)&=K\,\mathrm{DM}\left(\nu^{-2}-\nu_r^{-2}\right),\\ I_D(t,\nu)&=I_0\bigl(t-L_D(\nu),\nu\bigr).
-\end{aligned}
+L_D(\nu)=K\,\mathrm{DM}\left(\nu^{-2}-\nu_r^{-2}\right),
+```
+
+```math
+I_D(t,\nu)=I_0\bigl(t-L_D(\nu),\nu\bigr).
 ```
 
 频率用 MHz、DM 用 pc cm⁻³、时间用 ms 时，$`K=4.148808\times10^6`$。按正确的 DM 消色散会去掉这项共同延迟，分量自身的漂移仍然保留。
@@ -47,9 +49,11 @@ L_D(\nu)&=K\,\mathrm{DM}\left(\nu^{-2}-\nu_r^{-2}\right),\\ I_D(t,\nu)&=I_0\bigl
 **散射。** 多径传播让部分信号延迟到达，在脉冲后沿形成拖尾。模拟器将每个频道的轮廓与单位面积的单边指数核卷积。设 $`\tau_s`$ 为频率 $`\nu_s`$ 处的散射时标，$`\beta`$ 控制其频率依赖。
 
 ```math
-\begin{aligned}
-\tau_\nu&=\tau_s\left(\frac{\nu}{\nu_s}\right)^{-\beta},\\ I_{\mathrm{sc}}(t,\nu)&=\int_0^\infty I_D(t-v,\nu)\,\frac{e^{-v/\tau_\nu}}{\tau_\nu}\,dv.
-\end{aligned}
+\tau_\nu=\tau_s\left(\frac{\nu}{\nu_s}\right)^{-\beta},
+```
+
+```math
+I_{\mathrm{sc}}(t,\nu)=\int_0^\infty I_D(t-v,\nu)\,\frac{e^{-v/\tau_\nu}}{\tau_\nu}\,dv.
 ```
 
 散射保留完整时间轴上的脉冲面积。散射时标设为零时跳过卷积。
@@ -57,9 +61,11 @@ L_D(\nu)&=K\,\mathrm{DM}\left(\nu^{-2}-\nu_r^{-2}\right),\\ I_D(t,\nu)&=I_0\bigl
 **闪烁。** 同一次爆发的各分量共享一组随频率起伏的增益。频道 $`j`$ 的复高斯场 $`E_j`$ 的实部和虚部相互独立，均值为零、方差均为 1/2。[闪烁模块](src/modulation.py)让相邻频道的场相关，从而产生均值为 1 的增益。
 
 ```math
-\begin{aligned}
-m_j&=1+d\left(|E_j|^2-1\right),\\ \mathrm{Cov}(m_j,m_k)&=d^2\exp\left(-\frac{|\nu_j-\nu_k|}{B_{\mathrm{sc}}}\right).
-\end{aligned}
+m_j=1+d\left(|E_j|^2-1\right),
+```
+
+```math
+\mathrm{Cov}(m_j,m_k)=d^2\exp\left(-\frac{|\nu_j-\nu_k|}{B_{\mathrm{sc}}}\right).
 ```
 
 $`d`$ 是闪烁深度，取值从 0 到 1。频道间隔达到闪烁带宽 $`B_{\mathrm{sc}}`$ 时，增益协方差降至零间隔值的 1/e。闪烁带宽与散射时标可独立设置。
@@ -110,7 +116,7 @@ C_{jn}=\mathrm{clip}\left(
 
 ### 用 Python 生成动态谱
 
-在仓库根目录运行以下命令（已用 Python 3.12 验证）。
+在仓库根目录运行以下命令。
 
 ```bash
 python -m pip install -r requirements.txt
@@ -131,12 +137,8 @@ with np.load("outputs/drift.npz", allow_pickle=False) as burst:
     components = burst["component_intensity"]   # (3, 128, 3400)
 ```
 
-`intensity` 按 **频率 × 时间** 排列。`components` 的第一维是分量编号，沿该维求和得到总动态谱。[信号注入示例](examples/inject_demo.py)使用的 Stokes I 背景则按 **时间 × 频率** 排列。
+`intensity` 按 **频率 × 时间** 排列。`components` 的第一维是分量编号，沿该维求和得到总动态谱。
 
 ### 可视化演示
 
-[在 Thinking Park 在线体验](https://thinking-park.pages.dev/static/frb-lab/)或[下载离线网页](https://github.com/AstroHyne/FRB-Lab/blob/site/FRB-Lab.html)，可以对照消色散前后的动态谱，观察模型参数如何改变脉冲形态，并与[实测爆发](docs/observations.md)比较。
-
-[16 个形态预设](src/morphologies.py) · [数值验证](docs/validation.md) · [第三方声明](NOTICE.md)
-
-项目原创代码、文档和参考结果公开供查阅，暂未授予开源许可。
+[在 Thinking Park 在线体验](https://thinking-park.pages.dev/static/frb-lab/) · [下载离线网页](https://github.com/AstroHyne/FRB-Lab/blob/site/FRB-Lab.html)

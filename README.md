@@ -37,9 +37,11 @@ I_0(t,\nu)=A\sum_{i=1}^{N} a_i S_i(\nu)\,G_i\bigl(t-T_i(\nu)\bigr).
 **Dispersion.** All components share one dispersion measure (DM). Cold plasma delays low frequencies more than high frequencies. Relative to $`\nu_r`$, the delay and the dispersed signal are
 
 ```math
-\begin{aligned}
-L_D(\nu)&=K\,\mathrm{DM}\left(\nu^{-2}-\nu_r^{-2}\right),\\ I_D(t,\nu)&=I_0\bigl(t-L_D(\nu),\nu\bigr).
-\end{aligned}
+L_D(\nu)=K\,\mathrm{DM}\left(\nu^{-2}-\nu_r^{-2}\right),
+```
+
+```math
+I_D(t,\nu)=I_0\bigl(t-L_D(\nu),\nu\bigr).
 ```
 
 With frequency in MHz, DM in pc cm⁻³ and time in ms, $`K=4.148808\times10^6`$. Dedispersion at the correct DM removes this common delay while preserving intrinsic drift.
@@ -47,9 +49,11 @@ With frequency in MHz, DM in pc cm⁻³ and time in ms, $`K=4.148808\times10^6`$
 **Scattering.** Radiation traveling along longer paths produces a tail at late times. Each channel is convolved with a causal, unit-area exponential. The scattering time is $`\tau_s`$ at frequency $`\nu_s`$, and $`\beta`$ sets the frequency dependence.
 
 ```math
-\begin{aligned}
-\tau_\nu&=\tau_s\left(\frac{\nu}{\nu_s}\right)^{-\beta},\\ I_{\mathrm{sc}}(t,\nu)&=\int_0^\infty I_D(t-v,\nu)\,\frac{e^{-v/\tau_\nu}}{\tau_\nu}\,dv.
-\end{aligned}
+\tau_\nu=\tau_s\left(\frac{\nu}{\nu_s}\right)^{-\beta},
+```
+
+```math
+I_{\mathrm{sc}}(t,\nu)=\int_0^\infty I_D(t-v,\nu)\,\frac{e^{-v/\tau_\nu}}{\tau_\nu}\,dv.
 ```
 
 Scattering preserves the pulse area over an infinite time window. A zero scattering time bypasses the convolution.
@@ -57,9 +61,11 @@ Scattering preserves the pulse area over an infinite time window. A zero scatter
 **Scintillation.** All components share a frequency-dependent gain. In channel $`j`$, the complex Gaussian field $`E_j`$ has independent real and imaginary parts, each with mean zero and variance 1/2. The [scintillation model](src/modulation.py) correlates the field across channels and produces gains with mean one.
 
 ```math
-\begin{aligned}
-m_j&=1+d\left(|E_j|^2-1\right),\\ \mathrm{Cov}(m_j,m_k)&=d^2\exp\left(-\frac{|\nu_j-\nu_k|}{B_{\mathrm{sc}}}\right).
-\end{aligned}
+m_j=1+d\left(|E_j|^2-1\right),
+```
+
+```math
+\mathrm{Cov}(m_j,m_k)=d^2\exp\left(-\frac{|\nu_j-\nu_k|}{B_{\mathrm{sc}}}\right).
 ```
 
 The modulation depth $`d`$ ranges from 0 to 1. At a frequency separation of $`B_{\mathrm{sc}}`$, the gain covariance falls to 1/e of its zero-lag value. This bandwidth is independent of the scattering time in the model.
@@ -110,7 +116,7 @@ All panels share one intensity scale. Each template has DM = 500 pc cm⁻³ and 
 
 ### Generate a dynamic spectrum with Python
 
-Run from the repository root. The example was tested with Python 3.12.
+Run from the repository root.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -131,14 +137,10 @@ with np.load("outputs/drift.npz", allow_pickle=False) as burst:
     components = burst["component_intensity"]   # (3, 128, 3400)
 ```
 
-`intensity` has shape **frequency × time**. Summing `components` along its first axis recovers the total intensity. The [injection example](examples/inject_demo.py) takes a Stokes I background in **time × frequency** order.
+`intensity` has shape **frequency × time**. Summing `components` along its first axis recovers the total intensity.
 
 <a id="rebuilding-the-offline-page"></a>
 
 ### Interactive demo
 
-[Try FRB Lab on Thinking Park](https://thinking-park.pages.dev/static/frb-lab/) or [download the offline page](https://github.com/AstroHyne/FRB-Lab/blob/site/FRB-Lab.html). Compare spectra before and after dedispersion, explore how model parameters shape a pulse and compare simulations with [observed bursts](docs/observations.md).
-
-[16 presets](src/morphologies.py) · [Numerical validation](docs/validation.md) · [Build dependencies](.github/workflows/publish.yml) · [Third-party notices](NOTICE.md)
-
-The original code, documentation and reference outputs are public for inspection. No open-source license has been granted for these materials.
+[Try FRB Lab on Thinking Park](https://thinking-park.pages.dev/static/frb-lab/) · [Download the offline page](https://github.com/AstroHyne/FRB-Lab/blob/site/FRB-Lab.html)
