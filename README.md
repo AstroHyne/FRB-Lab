@@ -58,7 +58,7 @@ I_{\mathrm{sc}}(t,\nu)=\int_0^\infty I_D(t-v,\nu)\,\frac{e^{-v/\tau_\nu}}{\tau_\
 
 Scattering preserves the pulse area over an infinite time window. A zero scattering time bypasses the convolution.
 
-**Scintillation.** All components share a frequency-dependent gain. In channel $`j`$, the complex Gaussian field $`E_j`$ has independent real and imaginary parts, each with mean zero and variance 1/2. The [scintillation model](src/modulation.py) correlates the field across channels and produces gains with mean one.
+**Scintillation.** All components share a frequency-dependent gain. In channel $`j`$, the complex Gaussian field $`E_j`$ has independent real and imaginary parts, each with mean zero and variance 1/2. The field is correlated across channels, and the mean gain is one.
 
 ```math
 m_j=1+d\left(|E_j|^2-1\right),
@@ -72,7 +72,7 @@ The modulation depth $`d`$ ranges from 0 to 1. At a frequency separation of $`B_
 
 ### 3. Instrument response
 
-**Sampling.** `simulate` evaluates the signal at bin centers. The [instrument model](src/instrument.py) instead averages over channel $`j`$ and time bin $`n`$ to account for the finite channel width $`\Delta\nu`$ and integration time $`\Delta t`$.
+**Sampling.** `simulate` evaluates the signal at bin centers. Bin averaging integrates the signal over channel $`j`$ and time bin $`n`$ to account for the finite channel width $`\Delta\nu`$ and integration time $`\Delta t`$.
 
 ```math
 R_{jn}=\frac{1}{\Delta\nu\,\Delta t}
@@ -87,7 +87,7 @@ X_{jn}=B+m_j R_{jn}+\epsilon_{jn},
 \qquad \epsilon_{jn}\sim\mathcal{N}(0,\sigma_{\mathrm{N}}^2).
 ```
 
-`observe` uses $`m_j=1`$. [Scene replay](examples/render_scene.py) applies the optional gain after sampling at bin centers and before adding receiver noise.
+`observe` uses $`m_j=1`$.
 
 **Quantization.** The default output is floating point. In $`b`$-bit integer mode, the instrument maps the input range $`[L,U]`$ to integer codes, rounds to the nearest code and clips out-of-range values.
 
